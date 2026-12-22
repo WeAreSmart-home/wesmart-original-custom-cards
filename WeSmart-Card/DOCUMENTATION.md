@@ -1,4 +1,4 @@
-# WeSmart Card (`wesmart-card.js` v1.7.0-exp) — Technical Documentation & Architecture
+# WeSmart Card (`wesmart-card.js` v1.8.0-exp) — Technical Documentation & Architecture
 
 **[Italiano](#italiano)** | **[English](#english)**
 
@@ -26,6 +26,7 @@ const CARD_TYPES = [
   { id: 'climate',         mode: 'climate',         category: 'Climate', icon: 'mdi:thermostat',                name: 'Climate',         sub: 'Termostato · Modalità & Fan' },
   { id: 'climate-compact', mode: 'climate-compact', category: 'Climate', icon: 'mdi:home-thermometer-outline', name: 'Climate Compact', sub: 'Multi-zona · Step rapidi' },
   { id: 'media-player',    mode: 'media',           category: 'Media',   icon: 'mdi:play-box-multiple-outline', name: 'Media Player',    sub: 'Copertina · Controlli' },
+  { id: 'garbage',         mode: 'garbage',         category: 'Casa',    icon: 'mdi:trash-can-outline',  name: 'Garbage',         sub: 'Raccolta differenziata' },
   { id: 'chart',         mode: 'chart',   category: 'Graphs',   icon: 'mdi:chart-areaspline',     name: 'Chart',         sub: 'Grafico Zoom & Tooltip' },
   { id: 'history',       mode: 'history', category: 'Graphs',   icon: 'mdi:chart-timeline',       name: 'History',       sub: 'Storico per ogni riga' },
 ];
@@ -70,7 +71,7 @@ sequenceDiagram
     Card-->>HA: Restituisce document.createElement('wesmart-card-editor')
     HA->>Editor: Imposta editor.hass = hass
     HA->>Editor: Chiama editor.setConfig(config)
-    Editor-->>User: Mostra griglia CARD_TYPES (Light / Button Pad / Climate / Climate Compact / Media Player / Chart / History)
+    Editor-->>User: Mostra griglia CARD_TYPES (Light / Button Pad / Climate / Climate Compact / Media Player / Garbage / Chart / History)
     User->>Editor: Clicca un Tipo di Card, sceglie Entità, Opzioni o Colore
     Editor->>HA: Dispara CustomEvent('config-changed', { detail: { config: newConfig } })
     HA->>Card: Chiama card.setConfig(newConfig) (Anteprima Live immediata)
@@ -85,14 +86,14 @@ sequenceDiagram
 | Proprietà | Tipo | Default | Descrizione |
 |---|---|---|---|
 | `type` | `string` | **Obbligatorio** | `custom:wesmart-card` |
-| `card_type` | `string` | `'light'` | Tipo di card: `'light'` (accetta anche i vecchi `'lights'` / `'lights-expand'`), `'button'`, `'chart'`, `'history'`, `'climate'`, `'climate-compact'`, `'media-player'`. |
+| `card_type` | `string` | `'light'` | Tipo di card: `'light'` (accetta anche i vecchi `'lights'` / `'lights-expand'`), `'button'`, `'chart'`, `'history'`, `'climate'`, `'climate-compact'`, `'media-player'`, `'garbage'`. |
 | `color` | `string` | `'#D97757'` | Colore base esadecimale (`#RRGGBB`) per il motore **InfiniteColor**. |
 | `theme` | `string` | `'dark'` | Tema superficie: `'dark'`, `'light'` oppure `'auto'`. |
 | `bg_color` | `string` | `null` *(Auto)* | Colore di sfondo personalizzato (`#RRGGBB`) che sovrascrive lo sfondo predefinito del tema e ricalcola il tono delle superfici interne. |
 | `bg_opacity` | `number` | `100` | Opacità dello sfondo della card da `0` a `100` (%). A `0%` la card diventa completamente trasparente e rimuove automaticamente anche bordi e ombra. |
 | `show_border` | `boolean` | `true` | Mostra o nasconde il contorno e l'ombra esterna della card (a `bg_opacity: 0` viene disattivato automaticamente). |
 | `show_footer` | `boolean` | `true` | Mostra o nasconde il footer WeSmart. |
-| `card_style` | `string` | `'normal'` | *(`light`, `climate`, `climate-compact`, `media-player`)* Stile grafico: `'normal'` oppure `'console'` (tasti fisici 3D con LED, display LCD incassati, fader da mixer). Il pulsante **Reset** nella sezione Aspetto dell'editor riporta tema, colori, sfondo, opacità, bordi e stile ai valori predefiniti. |
+| `card_style` | `string` | `'normal'` | *(`light`, `climate`, `climate-compact`, `media-player`, `garbage`)* Stile grafico: `'normal'` oppure `'console'` (tasti fisici 3D con LED, display LCD incassati, fader da mixer). Il pulsante **Reset** nella sezione Aspetto dell'editor riporta tema, colori, sfondo, opacità, bordi e stile ai valori predefiniti. |
 
 #### Opzioni per `card_type: light` (Luce Unificata)
 
@@ -174,6 +175,31 @@ In modalità `heat_cool` lo stepper della riga sposta l'intero intervallo (minim
 
 Ogni controllo appare solo se il dispositivo lo supporta (`supported_features`). Barra di avanzamento e volume sono trascinabili; in stile `console` il volume ha anche i tasti `− / +` (passo 5%).
 
+#### Opzioni per `card_type: garbage` (Raccolta Rifiuti)
+
+Non serve nessuna entità, sensore o integrazione: il calendario è parte della configurazione della card. Dall'Editor Visuale si aggiungono, rimuovono e riordinano i tipi di rifiuto e si scelgono i giorni con i tasti Lun–Dom.
+
+| Proprietà | Tipo | Default | Descrizione |
+|---|---|---|---|
+| `title` | `string` | `'Raccolta Rifiuti'` | Titolo della card. |
+| `icon` | `string` | `'mdi:trash-can-outline'` | Icona dell'header. |
+| `remind_hour` | `number` | `18` | Ora (0–23) da cui il ritiro di domani passa a "Esporre adesso" e quello di oggi viene mostrato come ritirato. |
+| `card_style` | `string` | `'normal'` | `'normal'` oppure `'console'` (display LCD con il prossimo ritiro, tasti con LED verde il giorno del ritiro e ambra quando va esposto). |
+| `schedule` | `array` | 4 tipi di esempio | Elenco dei tipi di rifiuto (vedi sotto). |
+
+Campi di ogni elemento di `schedule`:
+
+| Campo | Tipo | Default | Descrizione |
+|---|---|---|---|
+| `name` | `string` | **Obbligatorio** | Nome del rifiuto (es. `Vetro`). |
+| `icon` | `string` | `'mdi:trash-can'` | Icona MDI. |
+| `waste_color` | `string` | accento card | Colore esadecimale del rifiuto. |
+| `days` | `array` / `number` | `[]` | Giorni della settimana: `1` = lunedì … `7` = domenica. |
+| `every_weeks` | `number` | `1` | Frequenza: `1` ogni settimana, `2` settimane alterne, fino a `4`. |
+| `start_date` | `string` | — | *(Con `every_weeks` > 1)* Una data `YYYY-MM-DD` in cui il ritiro è avvenuto davvero: da lì si contano le settimane. L'editor la imposta in automatico quando scegli la frequenza. |
+
+Lo YAML della card del catalogo (`cards/Garbage`) funziona così com'è: basta usare `type: custom:wesmart-card` con `card_type: garbage`.
+
 #### Opzioni per `card_type: chart` e `card_type: history` (Grafici & Storico)
 
 | Proprietà | Tipo | Default | Descrizione |
@@ -253,6 +279,30 @@ hold_action: more-info
 ```
 
 ```yaml
+# Raccolta rifiuti con vetro a settimane alterne
+type: custom:wesmart-card
+card_type: garbage
+title: Raccolta Rifiuti
+remind_hour: 19
+card_style: console
+schedule:
+  - name: Umido
+    icon: mdi:leaf
+    waste_color: "#8B5A2B"
+    days: [1, 4]
+  - name: Plastica
+    icon: mdi:recycle
+    waste_color: "#F59E0B"
+    days: [2]
+  - name: Vetro
+    icon: mdi:bottle-wine
+    waste_color: "#22A06B"
+    days: [4]
+    every_weeks: 2
+    start_date: "2026-12-10"
+```
+
+```yaml
 # Grafico con due sensori e colore personalizzato
 type: custom:wesmart-card
 card_type: chart
@@ -286,6 +336,7 @@ const CARD_TYPES = [
   { id: 'climate',         mode: 'climate',         category: 'Climate', icon: 'mdi:thermostat',                name: 'Climate',         sub: 'Termostato · Modalità & Fan' },
   { id: 'climate-compact', mode: 'climate-compact', category: 'Climate', icon: 'mdi:home-thermometer-outline', name: 'Climate Compact', sub: 'Multi-zona · Step rapidi' },
   { id: 'media-player',    mode: 'media',           category: 'Media',   icon: 'mdi:play-box-multiple-outline', name: 'Media Player',    sub: 'Copertina · Controlli' },
+  { id: 'garbage',         mode: 'garbage',         category: 'Casa',    icon: 'mdi:trash-can-outline',  name: 'Garbage',         sub: 'Raccolta differenziata' },
   { id: 'chart',         mode: 'chart',   category: 'Graphs',   icon: 'mdi:chart-areaspline',     name: 'Chart',         sub: 'Grafico Zoom & Tooltip' },
   { id: 'history',       mode: 'history', category: 'Graphs',   icon: 'mdi:chart-timeline',       name: 'History',       sub: 'Storico per ogni riga' },
 ];
@@ -331,14 +382,14 @@ When the user selects a `card_type` in the configurator:
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `type` | `string` | **Required** | `custom:wesmart-card` |
-| `card_type` | `string` | `'light'` | Card mode: `'light'` (legacy `'lights'` / `'lights-expand'` also accepted), `'button'`, `'chart'`, `'history'`, `'climate'`, `'climate-compact'`, `'media-player'`. |
+| `card_type` | `string` | `'light'` | Card mode: `'light'` (legacy `'lights'` / `'lights-expand'` also accepted), `'button'`, `'chart'`, `'history'`, `'climate'`, `'climate-compact'`, `'media-player'`, `'garbage'`. |
 | `color` | `string` | `'#D97757'` | Base HEX color (`#RRGGBB`) for the **InfiniteColor** engine. |
 | `theme` | `string` | `'dark'` | Surface theme: `'dark'`, `'light'`, or `'auto'`. |
 | `bg_color` | `string` | `null` *(Auto)* | Custom background color (`#RRGGBB`) overriding the default theme background and adapting inner surface tones. |
 | `bg_opacity` | `number` | `100` | Background opacity from `0` to `100` (%). At `0%` the card becomes completely transparent and automatically removes borders and shadows. |
 | `show_border` | `boolean` | `true` | Shows or hides the outer card border and shadow (automatically disabled when `bg_opacity: 0`). |
 | `show_footer` | `boolean` | `true` | Shows or hides the bottom WeSmart status bar. |
-| `card_style` | `string` | `'normal'` | *(`light`, `climate`, `climate-compact`, `media-player`)* Visual style: `'normal'` or `'console'` (3D physical LED keys, recessed LCD displays, mixer faders). The **Reset** button in the editor's Appearance section restores theme, colors, background, opacity, borders and style to their defaults. |
+| `card_style` | `string` | `'normal'` | *(`light`, `climate`, `climate-compact`, `media-player`, `garbage`)* Visual style: `'normal'` or `'console'` (3D physical LED keys, recessed LCD displays, mixer faders). The **Reset** button in the editor's Appearance section restores theme, colors, background, opacity, borders and style to their defaults. |
 
 #### Options for `card_type: light` (Unified Light)
 
@@ -420,6 +471,31 @@ In `heat_cool` mode the row stepper shifts the whole range (low and high togethe
 
 Each control appears only if the device supports it (`supported_features`). Progress and volume bars are draggable; in `console` style the volume also has `− / +` keys (5% step).
 
+#### Options for `card_type: garbage` (Waste Collection)
+
+No entity, sensor or integration is needed: the schedule is part of the card configuration. In the Visual Editor you add, remove and reorder waste types and pick the days with the Mon–Sun keys.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `title` | `string` | `'Raccolta Rifiuti'` | Card title. |
+| `icon` | `string` | `'mdi:trash-can-outline'` | Header icon. |
+| `remind_hour` | `number` | `18` | Hour (0–23) from which tomorrow's pickup turns into "Put out now" and today's is shown as collected. |
+| `card_style` | `string` | `'normal'` | `'normal'` or `'console'` (LCD display with the next pickup, keys with a green LED on collection day and amber when it must be put out). |
+| `schedule` | `array` | 4 sample types | List of waste types (see below). |
+
+Fields of each `schedule` item:
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `name` | `string` | **Required** | Waste type name (e.g. `Glass`). |
+| `icon` | `string` | `'mdi:trash-can'` | MDI icon. |
+| `waste_color` | `string` | card accent | Hex color of the waste type. |
+| `days` | `array` / `number` | `[]` | Weekdays: `1` = Monday … `7` = Sunday. |
+| `every_weeks` | `number` | `1` | Frequency: `1` every week, `2` alternate weeks, up to `4`. |
+| `start_date` | `string` | — | *(With `every_weeks` > 1)* A `YYYY-MM-DD` date on which a pickup actually happened: weeks are counted from there. The editor sets it automatically when you choose the frequency. |
+
+YAML from the catalog card (`cards/Garbage`) works as is: just use `type: custom:wesmart-card` with `card_type: garbage`.
+
 #### Options for `card_type: chart` & `card_type: history` (Graphs & History)
 
 | Property | Type | Default | Description |
@@ -496,6 +572,30 @@ card_type: button
 entity: scene.cinema
 button_size: 2x2
 hold_action: more-info
+```
+
+```yaml
+# Waste collection with glass on alternate weeks
+type: custom:wesmart-card
+card_type: garbage
+title: Waste Collection
+remind_hour: 19
+card_style: console
+schedule:
+  - name: Organic
+    icon: mdi:leaf
+    waste_color: "#8B5A2B"
+    days: [1, 4]
+  - name: Plastic
+    icon: mdi:recycle
+    waste_color: "#F59E0B"
+    days: [2]
+  - name: Glass
+    icon: mdi:bottle-wine
+    waste_color: "#22A06B"
+    days: [4]
+    every_weeks: 2
+    start_date: "2026-12-10"
 ```
 
 ```yaml

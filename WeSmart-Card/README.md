@@ -1,4 +1,4 @@
-# WeSmart Card (`wesmart-card.js` v1.7.0-exp) — All-in-One Modular Suite
+# WeSmart Card (`wesmart-card.js` v1.8.0-exp) — All-in-One Modular Suite
 
 **[Italiano](#italiano)** | **[English](#english)**
 
@@ -20,9 +20,9 @@ Dopo aver consolidato il catalogo delle card standalone (nella cartella `cards/`
 
 ---
 
-### Tipi di Card Integrati (`card_type` — v1.7.0-exp)
+### Tipi di Card Integrati (`card_type` — v1.8.0-exp)
 
-Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla finestra di configurazione puoi selezionare tra **7 tipologie**:
+Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla finestra di configurazione puoi selezionare tra **8 tipologie**:
 
 | `card_type` | Nome | Descrizione |
 |---|---|---|
@@ -32,6 +32,7 @@ Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla 
 | **`climate`** | **Climate (Termostato)** | Termostato singolo con temperatura attuale e umidità, regolazione del target con `+ / −` (tocchi rapidi raggruppati in un'unica chiamata), doppio target per la modalità `heat_cool` (*Heat to* / *Cool to*), pillole HVAC, Ventola e Preset. Bagliore arancione in riscaldamento e blu in raffreddamento. Stile selezionabile (`card_style`): `normal` oppure `console` (Console Vintage con display LCD e tasti fisici con LED). |
 | **`climate-compact`** | **Climate Compact (Multi-zona)** | Lista compatta di più termostati: per ogni zona stato attuale, temperatura corrente e stepper del target in linea; riepilogo zone attive nell'header e *More Info* al tocco sulla riga. |
 | **`media-player`** | **Media Player** | Copertina con sfondo sfocato, titolo / artista / album, barra di avanzamento trascinabile (seek), Shuffle, Precedente, Play/Pausa, Successivo, Repeat, volume trascinabile con muto, selettore sorgente e tasto di accensione. Ogni controllo compare solo se supportato dal dispositivo. Stile selezionabile: `normal` oppure `console` (Hi-Fi Vintage con display LCD, barre a segmenti LED e tasti fisici). |
+| **`garbage`** | **Garbage** | Calendario della raccolta differenziata: in alto i ritiri di oggi e domani affiancati, sotto i prossimi in ordine di data. Per ogni rifiuto scegli nome, icona, colore, giorni della settimana e frequenza (ogni settimana oppure ogni 2, 3 o 4 settimane). Dall'ora di avviso (`remind_hour`, default 18:00) il ritiro di domani diventa "Esporre adesso". **Non richiede sensori né integrazioni**: il calendario si modifica dall'Editor Visuale e viene salvato nella dashboard. Stile `normal` oppure `console` (display LCD e tasti con LED). |
 | **`history`** | **History (Storico)** | Lista storica multi-entità dove ogni riga ha il proprio mini-grafico dedicato e colore personalizzabile (curva SVG con `Media · min–max` per sensori numerici, barra timeline con `Attivo X%` per entità binarie). |
 
 ---
@@ -49,6 +50,7 @@ Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla 
 | **Doors & Switches** | In arrivo | Sensori porte/finestre e interruttori multi-entità con icone dinamiche |
 | **Buttons Bar & Grid** | In arrivo | Creazione visuale di pulsanti rapidi, scene e chiamate servizio |
 | **Media Player** | Disponibile (`v1.6-exp`) | Copertina, seek trascinabile, trasporto completo, volume, sorgente, stile Normale o Console Hi-Fi |
+| **Garbage** | Disponibile (`v1.8-exp`) | Calendario raccolta senza integrazioni, frequenza ogni N settimane, editor visuale dei giorni, stile Normale o Console |
 | **Energy & Weather** | In arrivo | Flussi energetici e meteo configurabili interamente da interfaccia |
 
 ---
@@ -65,8 +67,8 @@ Dentro la cartella `/config/www/` di Home Assistant, crea la sottocartella `wesm
 #### 2. Aggiungi la Risorsa in Home Assistant
 Vai su **Impostazioni → Dashboard → Menu (in alto a destra) → Risorse → Aggiungi risorsa**:
 
-- **URL:** `/local/wesmart-cards/wesmart-card.js?v=1.7.0`
-- *Ad ogni aggiornamento del file cambia il numero dopo `?v=` (es. `?v=1.7.1`): così il browser scarica la nuova versione invece di quella in cache.*
+- **URL:** `/local/wesmart-cards/wesmart-card.js?v=1.8.0`
+- *Ad ogni aggiornamento del file cambia il numero dopo `?v=` (es. `?v=1.8.1`): così il browser scarica la nuova versione invece di quella in cache.*
 - **Tipo di risorsa:** `Modulo JavaScript`
 
 *(Nota: in Home Assistant la cartella fisica `/config/www/` corrisponde sempre all'indirizzo web `/local/`).*
@@ -74,7 +76,7 @@ Vai su **Impostazioni → Dashboard → Menu (in alto a destra) → Risorse → 
 #### 3. Aggiungi la Card dalla Dashboard
 1. Apri la Dashboard → **Modifica Dashboard** → **Aggiungi Card**.
 2. Cerca e seleziona **WeSmart Card (All-in-One)**.
-3. In cima alla finestra dell'Editor Visuale, scegli il **Tipo di Card** (`Light`, `Button Pad`, `Climate`, `Climate Compact`, `Media Player`, `Chart`, `History`), seleziona le entità e personalizza la palette **InfiniteColor**.
+3. In cima alla finestra dell'Editor Visuale, scegli il **Tipo di Card** (`Light`, `Button Pad`, `Climate`, `Climate Compact`, `Media Player`, `Garbage`, `Chart`, `History`), seleziona le entità e personalizza la palette **InfiniteColor**.
 
 Per i dettagli tecnici e gli esempi YAML completi, consulta [`DOCUMENTATION.md`](./DOCUMENTATION.md).
 
@@ -94,9 +96,9 @@ After consolidating the standalone card catalog (in `cards/`) and the **Infinite
 
 ---
 
-### Integrated Card Types (`card_type` — v1.7.0-exp)
+### Integrated Card Types (`card_type` — v1.8.0-exp)
 
-When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector in the configuration dialog lets you choose among **7 card types**:
+When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector in the configuration dialog lets you choose among **8 card types**:
 
 | `card_type` | Name | Description |
 |---|---|---|
@@ -106,6 +108,7 @@ When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector i
 | **`climate`** | **Climate (Thermostat)** | Single thermostat with current temperature and humidity, `+ / −` target stepper (rapid taps are merged into a single service call), dual setpoints for `heat_cool` mode (*Heat to* / *Cool to*), and HVAC, Fan and Preset pills. Orange glow while heating, blue while cooling. Selectable style (`card_style`): `normal` or `console` (Vintage Console with LCD readout and physical LED keys). |
 | **`climate-compact`** | **Climate Compact (Multi-zone)** | Compact list of multiple thermostats: per-zone status, current temperature and inline target stepper; active-zone summary in the header and *More Info* on row tap. |
 | **`media-player`** | **Media Player** | Blurred artwork background, title / artist / album, draggable seek bar, Shuffle, Previous, Play/Pause, Next, Repeat, draggable volume with mute, source selector and power key. Each control appears only if the device supports it. Selectable style: `normal` or `console` (Vintage Hi-Fi with LCD display, LED segment bars and physical keys). |
+| **`garbage`** | **Garbage** | Waste collection calendar: today's and tomorrow's pickups side by side at the top, upcoming ones below by date. For each waste type you set name, icon, color, weekdays and frequency (every week or every 2, 3 or 4 weeks). From the reminder hour (`remind_hour`, default 18:00) tomorrow's pickup turns into "Put out now". **No sensors or integrations required**: the schedule is edited in the Visual Editor and saved in the dashboard. `normal` or `console` style (LCD display and LED keys). |
 | **`history`** | **History** | Multi-entity history list where each row displays its own dedicated mini-graph and custom color (SVG area curve with `Average · min–max` for numeric sensors, timeline bar with `Active X%` for binary entities). |
 
 ---
@@ -123,6 +126,7 @@ When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector i
 | **Doors & Switches** | Upcoming | Door/window binary sensors and multi-entity switches with dynamic icons |
 | **Buttons Bar & Grid** | Upcoming | Visual builder for quick action buttons, scenes, and service calls |
 | **Media Player** | Available (`v1.6-exp`) | Artwork, draggable seek, full transport, volume, source, Normal or Hi-Fi Console style |
+| **Garbage** | Available (`v1.8-exp`) | Integration-free collection calendar, every-N-weeks frequency, visual weekday editor, Normal or Console style |
 | **Energy & Weather** | Upcoming | Energy flow and weather forecast configurable entirely via UI |
 
 ---
@@ -139,8 +143,8 @@ Inside your Home Assistant `/config/www/` directory, create the `wesmart-cards` 
 #### 2. Register the Resource in Home Assistant
 Go to **Settings → Dashboards → Menu (top right) → Resources → Add resource**:
 
-- **URL:** `/local/wesmart-cards/wesmart-card.js?v=1.7.0`
-- *Whenever you update the file, change the number after `?v=` (e.g. `?v=1.7.1`) so browsers load the new version instead of the cached one.*
+- **URL:** `/local/wesmart-cards/wesmart-card.js?v=1.8.0`
+- *Whenever you update the file, change the number after `?v=` (e.g. `?v=1.8.1`) so browsers load the new version instead of the cached one.*
 - **Resource type:** `JavaScript Module`
 
 *(Note: in Home Assistant the physical folder `/config/www/` always maps to the `/local/` web URL).*
@@ -148,6 +152,6 @@ Go to **Settings → Dashboards → Menu (top right) → Resources → Add resou
 #### 3. Add the Card from the Dashboard UI
 1. Open your Dashboard → **Edit Dashboard** → **Add Card**.
 2. Search for and select **WeSmart Card (All-in-One)**.
-3. At the top of the Visual Editor dialog, choose the **Card Type** (`Light`, `Button Pad`, `Climate`, `Climate Compact`, `Media Player`, `Chart`, `History`), pick your entities, and customize the **InfiniteColor** palette.
+3. At the top of the Visual Editor dialog, choose the **Card Type** (`Light`, `Button Pad`, `Climate`, `Climate Compact`, `Media Player`, `Garbage`, `Chart`, `History`), pick your entities, and customize the **InfiniteColor** palette.
 
 For full technical details and YAML examples, see [`DOCUMENTATION.md`](./DOCUMENTATION.md).

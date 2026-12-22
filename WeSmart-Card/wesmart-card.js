@@ -12,15 +12,16 @@
  *   - 'climate'         (alias 'thermostat')   : Single thermostat with target stepper, heat_cool range, HVAC / fan / preset pills
  *   - 'climate-compact' (alias 'climate-list') : Multi-zone compact climate list with inline target steppers
  *   - 'media-player'    (alias 'media')        : Media player with artwork, seekable progress, transport, volume & source
- * Card style (card_style: normal | console) for climate, climate-compact and media-player.
+ *   - 'garbage'         (alias 'waste')        : Waste collection calendar (weekly days, every N weeks), no integration needed
+ * Card style (card_style: normal | console) for light, climate, climate-compact, media-player and garbage.
  * Infinite Color Engine: full palette derived from a single base color (#D97757 default).
- * Version: 1.7.0-exp
+ * Version: 1.8.0-exp
  */
 
 (() => {
   'use strict';
 
-  const CARD_VERSION = '1.7.0-exp';
+  const CARD_VERSION = '1.8.0-exp';
 
   const HOURS_OPTIONS = [1, 6, 24, 168];
   const HOURS_LABELS  = { 1: '1h', 6: '6h', 24: '24h', 168: '7d' };
@@ -49,6 +50,7 @@
     { id: 'climate',         mode: 'climate',         category: 'Climate', icon: 'mdi:thermostat',     name: 'Climate',         sub: 'Termostato · Modalità & Fan' },
     { id: 'climate-compact', mode: 'climate-compact', category: 'Climate', icon: 'mdi:home-thermometer-outline', name: 'Climate Compact', sub: 'Multi-zona · Step rapidi' },
     { id: 'media-player',    mode: 'media',           category: 'Media',   icon: 'mdi:play-box-multiple-outline', name: 'Media Player',    sub: 'Copertina · Controlli' },
+    { id: 'garbage',         mode: 'garbage',         category: 'Casa',    icon: 'mdi:trash-can-outline',  name: 'Garbage',         sub: 'Raccolta differenziata' },
     { id: 'chart',         mode: 'chart',   category: 'Graphs',   icon: 'mdi:chart-areaspline',     name: 'Chart',         sub: 'Grafico Zoom & Tooltip' },
     { id: 'history',       mode: 'history', category: 'Graphs',   icon: 'mdi:chart-timeline',       name: 'History',       sub: 'Storico per ogni riga' },
   ];
@@ -65,6 +67,7 @@
     if (t === 'climate' || t === 'thermostat') return 'climate';
     if (t === 'climate-compact' || t === 'climate_compact' || t === 'climate-list') return 'climate-compact';
     if (t === 'media-player' || t === 'media_player' || t === 'media') return 'media';
+    if (t === 'garbage' || t === 'waste' || t === 'rifiuti') return 'garbage';
     return null;
   }
 
@@ -90,8 +93,20 @@
     if (mode === 'climate') return 'climate';
     if (mode === 'climate-compact') return 'climate-compact';
     if (mode === 'media') return 'media-player';
+    if (mode === 'garbage') return 'garbage';
     return 'light';
   }
+
+  // ─── Garbage (waste collection) ──────────────────────────────────────────────
+  const GB_DAY_SHORT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];           // index = ISO day - 1
+  const GB_DAY_LONG  = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato']; // index = JS getDay()
+  const GB_EPOCH     = '2024-01-01'; // Monday: anchor used when every_weeks > 1 has no start_date
+  const GB_DEFAULT_SCHEDULE = [
+    { name: 'Umido',           icon: 'mdi:leaf',          waste_color: '#8B5A2B', days: [1, 4] },
+    { name: 'Carta',           icon: 'mdi:newspaper',     waste_color: '#3B82F6', days: [2] },
+    { name: 'Plastica',        icon: 'mdi:recycle',       waste_color: '#F59E0B', days: [3] },
+    { name: 'Indifferenziata', icon: 'mdi:trash-can',     waste_color: '#78716C', days: [5] },
+  ];
 
   // ─── Climate (HVAC) Labels & Icons ───────────────────────────────────────────
   const HVAC_MODES = {
@@ -1675,6 +1690,114 @@
   .card.style-console.faders-vertical .exp-thumb { width: 32px; height: 18px; }
   .card.style-console .slider-val { font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace; color: var(--accent); }
   .card.style-console .control-value { font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace; color: var(--accent); }
+
+  /* ── 14. Garbage Mode (mode-garbage) ── */
+  .card.mode-garbage { --gb-ok: #3DBE7A; --gb-warn: #F2A33A; }
+  .card.mode-garbage.gb-today  { border-color: color-mix(in srgb, var(--gb-ok) 35%, var(--border)); }
+  .card.mode-garbage.gb-urgent { border-color: color-mix(in srgb, var(--gb-warn) 45%, var(--border)); }
+  .gb-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; transition: var(--transition); }
+  .card.gb-today  .gb-dot { background: var(--gb-ok); box-shadow: 0 0 6px var(--gb-ok); }
+  .card.gb-urgent .gb-dot { background: var(--gb-warn); box-shadow: 0 0 6px var(--gb-warn); animation: gb-pulse 1.6s ease-in-out infinite; }
+  @keyframes gb-pulse { 50% { opacity: 0.35; } }
+
+  .gb-lcd { display: none; }
+  .gb-hero {
+    display: grid; grid-template-columns: 1fr 1px 1fr; gap: 14px;
+    padding: 14px; border-radius: var(--radius-sm);
+    background: var(--surface); border: 1px solid var(--border);
+  }
+  .gb-divider { background: var(--border); }
+  .gb-group { display: flex; flex-direction: column; gap: 10px; min-width: 0; transition: opacity 0.3s ease, filter 0.3s ease; }
+  .gb-group.phase-done { opacity: 0.45; filter: grayscale(1); }
+  .gb-group-head { display: flex; flex-direction: column; gap: 2px; }
+  .gb-group-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+  .gb-phase { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+  .gb-group.phase-today  .gb-phase { color: var(--gb-ok); }
+  .gb-group.phase-urgent .gb-phase { color: var(--gb-warn); }
+  .gb-items { display: flex; flex-direction: column; gap: 8px; }
+  .gb-item { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .gb-none { font-size: 12.5px; color: var(--text-dim); padding: 8px 0; }
+  .gb-ico {
+    --wc-on: var(--wc, var(--accent));
+    position: relative; width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--wc-on) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--wc-on) 40%, transparent);
+  }
+  .gb-ico ha-icon { --mdc-icon-size: 19px; color: var(--wc-on); }
+  .gb-name { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .gb-list { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
+  .gb-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: var(--radius-sm); transition: var(--transition); }
+  .gb-row:hover { background: var(--surface); }
+  .gb-row-off { opacity: 0.5; }
+  .gb-row-info { flex: 1; min-width: 0; }
+  .gb-row-days { font-size: 11.5px; color: var(--text-dim); margin-top: 2px; }
+  .gb-when { font-size: 12.5px; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
+  .card.mode-garbage .footer { margin-top: 14px; }
+
+  /* ── 15. Garbage Console Style (collection panel with LED keys) ── */
+  .card.mode-garbage.style-console .gb-lcd {
+    display: flex; flex-direction: column; gap: 4px;
+    margin-bottom: 16px; padding: 12px 14px; border-radius: 12px;
+    background: rgba(0, 0, 0, 0.5);
+    box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.05);
+    font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  }
+  .card.mode-garbage.style-console .gb-lcd-main {
+    font-size: 15px; font-weight: 500; letter-spacing: 0.03em; color: var(--accent);
+    text-shadow: 0 0 8px var(--accent-glow), 0 0 18px var(--accent-glow);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card.mode-garbage.style-console .gb-lcd-sub {
+    display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: 0.08em;
+    color: hsla(0, 0%, 100%, 0.38);
+  }
+  .card.mode-garbage.style-console.gb-urgent .gb-lcd-main,
+  .card.mode-garbage.style-console.gb-urgent #gb-lcd-phase { color: var(--gb-warn); text-shadow: 0 0 8px rgba(242, 163, 58, 0.5); }
+  .card.mode-garbage.style-console.gb-today:not(.gb-urgent) .gb-lcd-main,
+  .card.mode-garbage.style-console.gb-today:not(.gb-urgent) #gb-lcd-phase { color: var(--gb-ok); text-shadow: 0 0 8px rgba(61, 190, 122, 0.5); }
+
+  .card.mode-garbage.style-console .gb-hero { background: transparent; border: none; padding: 0 2px; }
+  .card.mode-garbage.style-console .gb-divider { background: rgba(0, 0, 0, 0.45); box-shadow: 1px 0 0 rgba(255, 255, 255, 0.05); }
+  .card.mode-garbage.style-console .gb-group-label,
+  .card.mode-garbage.style-console .gb-phase,
+  .card.mode-garbage.style-console .gb-when,
+  .card.mode-garbage.style-console .gb-row-days { font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace; }
+  .card.mode-garbage.style-console .gb-ico {
+    width: 44px; height: 40px;
+    background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.16),
+      inset 0 -3px 0 rgba(0, 0, 0, 0.45),
+      0 3px 8px rgba(0, 0, 0, 0.40),
+      0 0 0 3px rgba(0, 0, 0, 0.30);
+  }
+  .card.mode-garbage.style-console .gb-item.led-today .gb-ico,
+  .card.mode-garbage.style-console .gb-item.led-urgent .gb-ico {
+    transform: translateY(2px);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.30), 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(0, 0, 0, 0.30);
+  }
+  .card.mode-garbage.style-console .gb-item.led-today  { --led: var(--gb-ok); }
+  .card.mode-garbage.style-console .gb-item.led-urgent { --led: var(--gb-warn); }
+  .card.mode-garbage.style-console .gb-item.led-soon   { --led: color-mix(in srgb, var(--gb-warn) 60%, transparent); }
+  .card.mode-garbage.style-console .gb-item.led-today .key-led,
+  .card.mode-garbage.style-console .gb-item.led-urgent .key-led,
+  .card.mode-garbage.style-console .gb-item.led-soon .key-led {
+    background: var(--led);
+    box-shadow: 0 0 4px var(--led), 0 0 10px var(--led), inset 0 0 1.5px #fff;
+  }
+  .card.mode-garbage.style-console .gb-item.led-urgent .key-led { animation: gb-pulse 1.6s ease-in-out infinite; }
+  .card.mode-garbage.style-console .gb-row { padding: 6px 4px; }
+  .card.mode-garbage.style-console .gb-row:hover { background: transparent; }
+  .card.mode-garbage.style-console .gb-when {
+    padding: 4px 8px; border-radius: 6px; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase;
+    background: rgba(0, 0, 0, 0.45); color: var(--accent);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+    text-shadow: 0 0 6px var(--accent-glow);
+  }
+  :host(.is-light) .card.mode-garbage.style-console .gb-lcd-sub { color: hsla(0, 0%, 100%, 0.55); }
   `;
 
   // ─── Unified All-in-One Custom Element (WeSmartCard) ─────────────────────────
@@ -1779,6 +1902,8 @@
         show_volume:         true,
         show_source:         true,
         show_artwork:        true,
+        schedule:            null,
+        remind_hour:         18,
         entities:            [],
         ...config,
       };
@@ -1834,10 +1959,12 @@
 
     connectedCallback() {
       if (this._mode === 'media' && this._card) this._mpStartTimer();
+      if (this._mode === 'garbage' && this._card) { this._gbSig = ''; this._updateState(); this._gbStartTimer(); }
     }
 
     disconnectedCallback() {
       this._mpStopTimer();
+      this._gbStopTimer();
       Object.values(this._climPending || {}).forEach(p => p?.timer && clearTimeout(p.timer));
       if (this._mqHandler) {
         window.matchMedia('(prefers-color-scheme: light)').removeEventListener('change', this._mqHandler);
@@ -2052,10 +2179,11 @@
       const bgOpacity = this._clamp(Number.isFinite(rawOp) ? rawOp : 100, 0, 100);
       const hasBorder = this._config.show_border !== false && bgOpacity > 0;
       const btnSizeCls = mode === 'button' ? ` size-${this._config.button_size || '1x1'}` : '';
-      const styledMode   = mode === 'climate' || mode === 'climate-compact' || mode === 'media' || LIGHT_MODES.includes(mode);
+      const styledMode   = mode === 'climate' || mode === 'climate-compact' || mode === 'media' || mode === 'garbage' || LIGHT_MODES.includes(mode);
       const climStyleCls = (styledMode && this._config.card_style === 'console' ? ' style-console' : '')
         + ((mode === 'single' || mode === 'expand') && this._config.slider_orientation === 'vertical' ? ' faders-vertical' : '');
       this._mpStopTimer();
+      this._gbStopTimer();
       this._card = document.createElement('div');
       this._card.className = `card mode-${mode}${btnSizeCls}${climStyleCls}${bgOpacity <= 0 ? ' no-bg' : ''}${!hasBorder ? ' no-border' : ''}`;
 
@@ -2096,6 +2224,11 @@
         shadow.appendChild(this._card);
         this._bindMediaEvents();
         if (this.isConnected) this._mpStartTimer();
+      } else if (mode === 'garbage') {
+        this._gbSig = '';
+        this._card.innerHTML = this._getGarbageHTML();
+        shadow.appendChild(this._card);
+        if (this.isConnected) this._gbStartTimer();
       }
 
       this._updateState();
@@ -4783,6 +4916,206 @@
       });
     }
 
+    // ── GARBAGE MODE (waste collection, no integration required) ─────────────────
+
+    _gbSchedule() {
+      const raw = Array.isArray(this._config.schedule) ? this._config.schedule : GB_DEFAULT_SCHEDULE;
+      return raw.filter(it => it && typeof it === 'object').map((it, idx) => {
+        const days = (Array.isArray(it.days) ? it.days : [it.days])
+          .map(Number).filter(d => Number.isInteger(d) && d >= 1 && d <= 7);
+        const every = [1, 2, 3, 4].includes(Number(it.every_weeks)) ? Number(it.every_weeks) : 1;
+        const color = /^#[0-9a-f]{3,8}$/i.test(String(it.waste_color || '')) ? it.waste_color : null;
+        return {
+          idx,
+          name:  String(it.name || `Rifiuto ${idx + 1}`),
+          icon:  String(it.icon || 'mdi:trash-can'),
+          color,
+          days:  [...new Set(days)].sort((a, b) => a - b),
+          every,
+          start: /^\d{4}-\d{2}-\d{2}$/.test(String(it.start_date || '')) ? it.start_date : GB_EPOCH,
+        };
+      });
+    }
+
+    _gbMonday(d) {
+      const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+      return m;
+    }
+
+    // true when the item is collected on the given date
+    _gbOccurs(item, date) {
+      const iso = date.getDay() || 7;
+      if (!item.days.includes(iso)) return false;
+      if (item.every <= 1) return true;
+      const [y, mo, da] = item.start.split('-').map(Number);
+      const weeks = Math.round((this._gbMonday(date) - this._gbMonday(new Date(y, mo - 1, da))) / (7 * 86400000));
+      return ((weeks % item.every) + item.every) % item.every === 0;
+    }
+
+    // days until the next collection (0 = today), searching 4 weeks ahead
+    _gbNextDays(item, from) {
+      for (let off = 0; off < 29; off++) {
+        const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + off);
+        if (this._gbOccurs(item, d)) return off;
+      }
+      return null;
+    }
+
+    _gbRemindHour() {
+      const h = Number(this._config.remind_hour);
+      return Number.isInteger(h) && h >= 0 && h <= 23 ? h : 18;
+    }
+
+    _gbDayLabel(off, now) {
+      if (off === 0) return 'Oggi';
+      if (off === 1) return 'Domani';
+      if (off < 7) return GB_DAY_LONG[new Date(now.getFullYear(), now.getMonth(), now.getDate() + off).getDay()];
+      return `Tra ${off} giorni`;
+    }
+
+    _gbEsc(v) {
+      return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    _gbStartTimer() {
+      this._gbStopTimer();
+      this._gbTimer = setInterval(() => this._updateGarbageState(), 60000);
+    }
+
+    _gbStopTimer() {
+      if (this._gbTimer) { clearInterval(this._gbTimer); this._gbTimer = null; }
+    }
+
+    _getGarbageHTML() {
+      const cfg = this._config;
+      return `
+      <div class="header">
+        <div class="header-left">
+          <div class="header-icon-wrap" id="gb-icon-wrap">
+            <ha-icon icon="${this._gbEsc(cfg.icon || 'mdi:trash-can-outline')}"></ha-icon>
+          </div>
+          <div class="header-titles">
+            <div class="header-title">${this._gbEsc(cfg.title || 'Raccolta Rifiuti')}</div>
+            <div class="header-subtitle"><span class="gb-dot"></span><span id="gb-sub">—</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="gb-lcd" id="gb-lcd">
+        <div class="gb-lcd-main" id="gb-lcd-main">—</div>
+        <div class="gb-lcd-sub"><span id="gb-lcd-phase">—</span><span id="gb-lcd-clock">--:--</span></div>
+      </div>
+      <div class="gb-hero" id="gb-hero"></div>
+      <div class="gb-list" id="gb-list"></div>
+      <div class="footer" style="${cfg.show_footer === false ? 'display:none' : ''}">
+        <div class="footer-info">
+          <ha-icon icon="mdi:calendar-sync"></ha-icon>
+          <span id="gb-foot">—</span>
+        </div>
+        <div class="brand-mark">${this._brandSVG()}<span>WeSmart</span></div>
+      </div>
+      `;
+    }
+
+    _gbIcoHTML(it) {
+      return `<div class="gb-ico"><span class="key-led"></span><ha-icon icon="${this._gbEsc(it.icon)}"></ha-icon></div>`;
+    }
+
+    _gbWc(it) {
+      return it.color ? ` style="--wc:${it.color}"` : '';
+    }
+
+    _gbFreqText(it) {
+      const days = it.days.map(d => GB_DAY_SHORT[d - 1]).join(', ') || 'Nessun giorno';
+      return it.every > 1 ? `${days} · ogni ${it.every} sett.` : days;
+    }
+
+    _updateGarbageState() {
+      if (!this._card || this._mode !== 'garbage') return;
+      const now    = new Date();
+      const remind = this._gbRemindHour();
+      const late   = now.getHours() >= remind;
+      const clockEl = this._q('#gb-lcd-clock');
+      if (clockEl) clockEl.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      const sig = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}|${late}`;
+      if (sig === this._gbSig) return;
+      this._gbSig = sig;
+
+      const today      = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const tomorrow   = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const items      = this._gbSchedule().map(it => ({ ...it, next: this._gbNextDays(it, now) }));
+      const todayIt    = items.filter(it => this._gbOccurs(it, today));
+      const tomorrowIt = items.filter(it => this._gbOccurs(it, tomorrow));
+      const upcoming   = items.filter(it => it.next !== null && it.next >= 2).sort((a, b) => a.next - b.next || a.idx - b.idx);
+      const noDays     = items.filter(it => it.next === null);
+
+      const tomPhase = tomorrowIt.length ? (late ? 'urgent' : 'tonight') : 'none';
+      const todPhase = todayIt.length ? (late ? 'done' : 'today') : 'none';
+      this._card.classList.toggle('gb-urgent', tomPhase === 'urgent');
+      this._card.classList.toggle('gb-today',  todPhase === 'today');
+
+      // Hero: today | tomorrow
+      const group = (label, list, phase, phaseText, ledCls) => `
+        <div class="gb-group phase-${phase}">
+          <div class="gb-group-head"><span class="gb-group-label">${label}</span>${list.length ? `<span class="gb-phase">${phaseText}</span>` : ''}</div>
+          <div class="gb-items">${list.length
+            ? list.map(it => `<div class="gb-item${ledCls ? ' ' + ledCls : ''}"${this._gbWc(it)}>${this._gbIcoHTML(it)}<span class="gb-name">${this._gbEsc(it.name)}</span></div>`).join('')
+            : '<div class="gb-none">Nessun ritiro</div>'}</div>
+        </div>`;
+      const hero = this._q('#gb-hero');
+      if (hero) hero.innerHTML =
+          group('Oggi', todayIt, todPhase, todPhase === 'done' ? 'Ritirato' : 'Ritiro oggi', todPhase === 'today' ? 'led-today' : '')
+        + '<div class="gb-divider"></div>'
+        + group('Domani', tomorrowIt, tomPhase, tomPhase === 'urgent' ? 'Esporre adesso' : 'Esporre stasera',
+                tomPhase === 'urgent' ? 'led-urgent' : (tomPhase === 'tonight' ? 'led-soon' : ''));
+
+      // Upcoming list (day after tomorrow onward), then types without days
+      const row = (it, cls, days, when) => `
+          <div class="gb-row${cls}"${this._gbWc(it)}>
+            ${this._gbIcoHTML(it)}
+            <div class="gb-row-info">
+              <div class="gb-name">${this._gbEsc(it.name)}</div>
+              <div class="gb-row-days">${days}</div>
+            </div>
+            <div class="gb-when">${when}</div>
+          </div>`;
+      const list = this._q('#gb-list');
+      if (list) {
+        const rows = upcoming.map(it => row(it, '', this._gbFreqText(it), this._gbDayLabel(it.next, now))).join('')
+          + noDays.map(it => row(it, ' gb-row-off', 'Nessun giorno impostato', '—')).join('');
+        list.innerHTML = rows;
+        list.style.display = rows ? '' : 'none';
+      }
+
+      // Subtitle, LCD and footer
+      const names = (arr) => arr.map(it => it.name).join(', ');
+      let sub, lcdMain, lcdPhase;
+      if (tomorrowIt.length) {
+        sub      = `${tomPhase === 'urgent' ? 'Esporre adesso' : 'Esporre stasera'}: ${names(tomorrowIt)}`;
+        lcdMain  = `Domani ▸ ${names(tomorrowIt)}`;
+        lcdPhase = tomPhase === 'urgent' ? 'Esporre adesso' : 'Esporre stasera';
+      } else if (todayIt.length) {
+        sub      = `Ritiro oggi: ${names(todayIt)}`;
+        lcdMain  = `Oggi ▸ ${names(todayIt)}`;
+        lcdPhase = todPhase === 'done' ? 'Ritirato' : 'Ritiro oggi';
+      } else if (upcoming.length) {
+        const first = upcoming[0];
+        sub      = `Prossimo: ${first.name} · ${this._gbDayLabel(first.next, now)}`;
+        lcdMain  = `${this._gbDayLabel(first.next, now)} ▸ ${first.name}`;
+        lcdPhase = 'Prossimo ritiro';
+      } else {
+        sub = 'Nessun ritiro programmato'; lcdMain = 'Nessun ritiro'; lcdPhase = '—';
+      }
+      const set = (sel, txt) => { const el = this._q(sel); if (el) el.textContent = txt; };
+      set('#gb-sub', sub);
+      set('#gb-lcd-main', lcdMain.toUpperCase());
+      set('#gb-lcd-phase', lcdPhase.toUpperCase());
+      set('#gb-foot', `${items.length} tip${items.length === 1 ? 'o' : 'i'} · avviso ore ${remind}:00`);
+      this._q('#gb-icon-wrap')?.classList.toggle('has-active', !!(todayIt.length || tomorrowIt.length));
+    }
+
+
     // ── Shared State Update & Helpers ───────────────────────────────────────────
 
     _updateState() {
@@ -4797,6 +5130,7 @@
       else if (mode === 'climate') this._updateClimateState();
       else if (mode === 'climate-compact') this._updateClimateCompactState();
       else if (mode === 'media') this._updateMediaState();
+      else if (mode === 'garbage') this._updateGarbageState();
     }
 
     _bindHuePicker() {
@@ -5046,6 +5380,22 @@
     .color-input-native { width: 40px; height: 36px; padding: 2px; border-radius: 8px; border: 1px solid var(--divider-color, rgba(255,255,255,0.15)); background: transparent; cursor: pointer; }
     .color-input-hex { flex: 1; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--divider-color, rgba(255,255,255,0.15)); background: rgba(0,0,0,0.15); color: var(--primary-text-color, #F5F0EB); font-family: monospace; font-size: 13px; }
     .entity-list { display: flex; flex-direction: column; gap: 8px; }
+    .gb-ed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .gb-ed-item .gb-ed-sub { font-size: 11px; color: var(--secondary-text-color, #A09080); margin-bottom: 4px; }
+    .gb-day-pills { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .gb-freq-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .gb-day-pill, .gb-freq-pill {
+      height: 30px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.2);
+      color: var(--primary-text-color, #F5F0EB); font-size: 11.5px; cursor: pointer; padding: 0;
+    }
+    .gb-day-pill.active, .gb-freq-pill.active { background: rgba(217, 119, 87, 0.18); border-color: #D97757; color: #D97757; font-weight: 600; }
+    .gb-add-btn {
+      margin-top: 8px; width: 100%; height: 36px; border-radius: 8px; border: 1px dashed rgba(255,255,255,0.25);
+      background: transparent; color: var(--primary-text-color, #F5F0EB); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px;
+    }
+    .gb-add-btn:hover { border-color: #D97757; color: #D97757; }
+    .gb-hint { font-size: 11px; color: var(--secondary-text-color, #A09080); margin-top: 4px; }
     .entity-item {
       border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.1));
       border-radius: 10px; padding: 10px 12px; background: rgba(0, 0, 0, 0.12);
@@ -5181,6 +5531,8 @@
         show_volume:         true,
         show_source:         true,
         show_artwork:        true,
+        schedule:            null,
+        remind_hour:         18,
         entities:            [],
         ...config,
       };
@@ -5254,6 +5606,24 @@
                 <button type="button" class="theme-pill layout-pill" data-layout="single"><ha-icon icon="mdi:lightbulb-on" style="--mdc-icon-size:16px"></ha-icon><span>Singola</span></button>
                 <button type="button" class="theme-pill layout-pill" data-layout="list"><ha-icon icon="mdi:format-list-bulleted" style="--mdc-icon-size:16px"></ha-icon><span>Lista</span></button>
                 <button type="button" class="theme-pill layout-pill" data-layout="expand"><ha-icon icon="mdi:tune-vertical" style="--mdc-icon-size:16px"></ha-icon><span>Espandibile</span></button>
+              </div>
+            </div>
+            <!-- Blocco Garbage (calendario raccolta, nessuna entità) -->
+            <div id="pane-garbage" style="display:none; flex-direction:column; gap:14px">
+              <div class="gb-ed-grid">
+                <div>
+                  <div class="field-label">Titolo (title)</div>
+                  <input type="text" class="mini-input" id="gb-title" placeholder="Raccolta Rifiuti">
+                </div>
+                <div>
+                  <div class="field-label">Icona (icon)</div>
+                  <input type="text" class="mini-input" id="gb-icon" placeholder="mdi:trash-can-outline">
+                </div>
+              </div>
+              <div>
+                <div class="field-label">Calendario Raccolta (schedule)</div>
+                <div class="entity-list" id="gb-sched-list"></div>
+                <button type="button" class="gb-add-btn" id="gb-add"><ha-icon icon="mdi:plus" style="--mdc-icon-size:16px"></ha-icon><span>Aggiungi tipo di rifiuto</span></button>
               </div>
             </div>
             <!-- Blocco Single -->
@@ -5594,6 +5964,15 @@
               </div>
             </div>
 
+            <!-- Controlli per Garbage -->
+            <div id="controls-garbage-only" style="display:none; flex-direction:column; gap:6px">
+              <div class="field-label">Ora Avviso Esposizione (remind_hour)</div>
+              <select class="mini-input" id="gb-remind" style="height:36px">
+                ${Array.from({ length: 24 }, (_, h) => `<option value="${h}">${String(h).padStart(2, '0')}:00</option>`).join('')}
+              </select>
+              <div class="gb-hint">Da quest'ora il ritiro di domani passa a "Esporre adesso" e quello di oggi viene mostrato come ritirato.</div>
+            </div>
+
             <!-- Controlli per Media Player -->
             <div id="controls-media-only" style="display:none; flex-direction:column">
               <div class="toggle-row">
@@ -5753,6 +6132,8 @@
             if (first) patch.entity = first;
           }
         }
+      } else if (targetMode === 'garbage') {
+        if (!Array.isArray(this._config.schedule)) patch.schedule = GB_DEFAULT_SCHEDULE.map(it => ({ ...it, days: [...it.days] }));
       } else if (targetMode === 'list' || targetMode === 'expand') {
         const all    = this._getNormalizedEntities();
         const lights = all.filter(e => e.entity.startsWith('light.'));
@@ -5796,6 +6177,26 @@
           }
           this._applyModeSwitch(targetMode, patch);
         });
+      });
+
+      // Garbage: title, icon, add type, reminder hour
+      const gbText = (sel, key) => {
+        const inp = shadow.querySelector(sel);
+        inp?.addEventListener('change', () => {
+          const v = inp.value.trim();
+          const patch = { [key]: v || null };
+          this._updateConfig(patch);
+        });
+      };
+      gbText('#gb-title', 'title');
+      gbText('#gb-icon', 'icon');
+      shadow.querySelector('#gb-add')?.addEventListener('click', () => {
+        const arr = this._gbEdSchedule();
+        arr.push({ name: `Rifiuto ${arr.length + 1}`, icon: 'mdi:trash-can', waste_color: '#78716C', days: [] });
+        this._updateConfig({ schedule: arr });
+      });
+      shadow.querySelector('#gb-remind')?.addEventListener('change', (e) => {
+        this._updateConfig({ remind_hour: Number(e.target.value) });
       });
 
       // Light layout (single / list / expand)
@@ -6077,6 +6478,117 @@
       return `hsl(${hue},${sat}%,${lig}%)`;
     }
 
+    _gbEdSchedule() {
+      const src = Array.isArray(this._config.schedule) ? this._config.schedule : GB_DEFAULT_SCHEDULE;
+      return src.filter(it => it && typeof it === 'object').map(it => ({
+        ...it,
+        days: (Array.isArray(it.days) ? it.days : (it.days != null ? [it.days] : [])).map(Number).filter(d => d >= 1 && d <= 7),
+      }));
+    }
+
+    // Most recent date (today included) that falls on the given ISO weekday, as YYYY-MM-DD
+    _gbLastWeekday(iso) {
+      const now = new Date();
+      const today = now.getDay() || 7;
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((today - iso + 7) % 7));
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    _renderGarbageList() {
+      const listEl = this.shadowRoot.querySelector('#gb-sched-list');
+      if (!listEl) return;
+      const items = this._gbEdSchedule();
+      const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      const SW = ['#8B5A2B', '#F59E0B', '#3B82F6', '#22A06B', '#78716C', '#A855F7', '#EF4444', '#0EA5E9'];
+
+      if (!items.length) {
+        listEl.innerHTML = `<div style="font-size:12px;color:var(--secondary-text-color,#A09080)">Nessun tipo di rifiuto. Usa il pulsante qui sotto per aggiungerne uno.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map((it, idx) => {
+        const hex   = /^#[0-9A-Fa-f]{6}$/.test(String(it.waste_color || '')) ? it.waste_color.toUpperCase() : '';
+        const every = [1, 2, 3, 4].includes(Number(it.every_weeks)) ? Number(it.every_weeks) : 1;
+        return `
+        <div class="entity-item gb-ed-item" data-idx="${idx}">
+          <div class="entity-item-top">
+            <span class="entity-color-dot" style="background:${hex || '#78716C'}"></span>
+            <span class="entity-item-label">${esc(it.name || `Rifiuto ${idx + 1}`)}</span>
+            <div class="entity-item-actions">
+              <button type="button" class="icon-btn" data-gb-act="up" data-idx="${idx}" title="Sposta su"><ha-icon icon="mdi:arrow-up" style="--mdc-icon-size:15px"></ha-icon></button>
+              <button type="button" class="icon-btn" data-gb-act="down" data-idx="${idx}" title="Sposta giù"><ha-icon icon="mdi:arrow-down" style="--mdc-icon-size:15px"></ha-icon></button>
+              <button type="button" class="icon-btn" data-gb-act="del" data-idx="${idx}" title="Rimuovi"><ha-icon icon="mdi:close" style="--mdc-icon-size:15px"></ha-icon></button>
+            </div>
+          </div>
+          <div class="gb-ed-grid">
+            <input type="text" class="mini-input" data-gb-field="name" data-idx="${idx}" placeholder="Nome (es. Vetro)" value="${esc(it.name)}">
+            <input type="text" class="mini-input" data-gb-field="icon" data-idx="${idx}" placeholder="Icona (es. mdi:bottle-wine)" value="${esc(it.icon)}">
+          </div>
+          <div>
+            <div class="gb-ed-sub">Giorni di ritiro</div>
+            <div class="gb-day-pills">
+              ${GB_DAY_SHORT.map((lbl, i) => `<button type="button" class="gb-day-pill ${it.days.includes(i + 1) ? 'active' : ''}" data-gb-day="${i + 1}" data-idx="${idx}">${lbl}</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="gb-ed-sub">Frequenza (every_weeks)</div>
+            <div class="gb-freq-pills">
+              ${[1, 2, 3, 4].map(n => `<button type="button" class="gb-freq-pill ${every === n ? 'active' : ''}" data-gb-every="${n}" data-idx="${idx}">${n === 1 ? 'Ogni sett.' : `Ogni ${n}`}</button>`).join('')}
+            </div>
+          </div>
+          ${every > 1 ? `
+          <div>
+            <div class="gb-ed-sub">Data di un ritiro (start_date)</div>
+            <input type="date" class="mini-input" data-gb-field="start_date" data-idx="${idx}" value="${esc(it.start_date || '')}">
+            <div class="gb-hint">Indica una data in cui il ritiro c'è stato davvero: da lì la card calcola le settimane alterne.</div>
+          </div>` : ''}
+          <div class="entity-color-controls">
+            ${SW.map(c => `<button type="button" class="entity-swatch ${hex === c ? 'active' : ''}" data-gb-swatch="${c}" data-idx="${idx}" style="background:${c}" title="${c}"></button>`).join('')}
+            <input type="color" class="entity-color-native" data-gb-native="${idx}" value="${hex || '#78716C'}" title="Colore personalizzato">
+          </div>
+        </div>`;
+      }).join('');
+
+      const save = (mutate) => { const arr = this._gbEdSchedule(); mutate(arr); this._updateConfig({ schedule: arr }); };
+
+      listEl.querySelectorAll('[data-gb-act]').forEach(btn => btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.idx), act = btn.dataset.gbAct;
+        save(arr => {
+          if (act === 'up' && idx > 0) [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+          else if (act === 'down' && idx < arr.length - 1) [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
+          else if (act === 'del') arr.splice(idx, 1);
+        });
+      }));
+      listEl.querySelectorAll('[data-gb-field]').forEach(inp => inp.addEventListener('change', () => {
+        const idx = Number(inp.dataset.idx), field = inp.dataset.gbField, v = inp.value.trim();
+        save(arr => { if (!arr[idx]) return; if (v) arr[idx][field] = v; else delete arr[idx][field]; });
+      }));
+      listEl.querySelectorAll('[data-gb-day]').forEach(btn => btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.idx), day = Number(btn.dataset.gbDay);
+        save(arr => {
+          const it = arr[idx]; if (!it) return;
+          it.days = it.days.includes(day) ? it.days.filter(d => d !== day) : [...it.days, day].sort((a, b) => a - b);
+        });
+      }));
+      listEl.querySelectorAll('[data-gb-every]').forEach(btn => btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.idx), n = Number(btn.dataset.gbEvery);
+        save(arr => {
+          const it = arr[idx]; if (!it) return;
+          if (n <= 1) { delete it.every_weeks; delete it.start_date; return; }
+          it.every_weeks = n;
+          if (!it.start_date) it.start_date = this._gbLastWeekday(it.days[0] || ((new Date().getDay()) || 7));
+        });
+      }));
+      listEl.querySelectorAll('[data-gb-swatch]').forEach(btn => btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.idx);
+        save(arr => { if (arr[idx]) arr[idx].waste_color = btn.dataset.gbSwatch; });
+      }));
+      listEl.querySelectorAll('[data-gb-native]').forEach(inp => inp.addEventListener('change', () => {
+        const idx = Number(inp.dataset.gbNative);
+        save(arr => { if (arr[idx]) arr[idx].waste_color = inp.value.toUpperCase(); });
+      }));
+    }
+
     _renderEntityList() {
       const listEl = this.shadowRoot.querySelector('#entity-list');
       if (!listEl) return;
@@ -6235,8 +6747,21 @@
       const controlsClimate    = shadow.querySelector('#controls-climate-only');
       const controlsClimSingle = shadow.querySelector('#controls-climate-single-only');
 
+      const isGarbage = mode === 'garbage';
       if (paneSingle) paneSingle.style.display = usesEntity ? 'block' : 'none';
-      if (paneMulti)  paneMulti.style.display  = usesEntity ? 'none'  : 'flex';
+      if (paneMulti)  paneMulti.style.display  = (usesEntity || isGarbage) ? 'none' : 'flex';
+      const paneGarbage = shadow.querySelector('#pane-garbage');
+      if (paneGarbage) paneGarbage.style.display = isGarbage ? 'flex' : 'none';
+      const controlsGarbage = shadow.querySelector('#controls-garbage-only');
+      if (controlsGarbage) controlsGarbage.style.display = isGarbage ? 'flex' : 'none';
+      if (isGarbage) {
+        const setVal = (sel, v) => { const el = shadow.querySelector(sel); if (el && shadow.activeElement !== el) el.value = v; };
+        setVal('#gb-title', c.title || '');
+        setVal('#gb-icon', c.icon || '');
+        const rh = Number(c.remind_hour);
+        setVal('#gb-remind', String(Number.isInteger(rh) && rh >= 0 && rh <= 23 ? rh : 18));
+        this._renderGarbageList();
+      }
       if (controlsClimate)    controlsClimate.style.display    = isAnyClimate ? 'flex' : 'none';
       if (controlsClimSingle) controlsClimSingle.style.display = isClimate    ? 'flex' : 'none';
       const controlsMedia = shadow.querySelector('#controls-media-only');
@@ -6250,6 +6775,7 @@
           climate: 'mdi:thermostat',
           'climate-compact': 'mdi:home-thermometer-outline',
           media:   'mdi:play-box-multiple-outline',
+          garbage: 'mdi:trash-can-outline',
         };
         secEntityIcon.setAttribute('icon', iconMap[mode] || 'mdi:lightbulb-group');
       }
@@ -6264,6 +6790,7 @@
           climate: '1. Termostato & Identità (Climate)',
           'climate-compact': '1. Titolo & Zone Clima (Climate Compact)',
           media:   '1. Media Player & Identità',
+          garbage: '1. Calendario Raccolta Rifiuti (Garbage)',
         };
         secEntityTitle.textContent = modeLabels[mode] || '1. Entità & Identità';
       }
@@ -6313,7 +6840,7 @@
         ];
       }
 
-      if (!usesEntity) this._renderEntityList();
+      if (!usesEntity && mode !== 'garbage') this._renderEntityList();
 
       // Sync Light layout & orientation
       const isLightFamily = LIGHT_MODES.includes(mode);
@@ -6327,7 +6854,7 @@
 
       // Sync Climate Controls
       const rowClimStyle = shadow.querySelector('#row-clim-style');
-      if (rowClimStyle) rowClimStyle.style.display = (isAnyClimate || isMedia || isLightFamily) ? 'block' : 'none';
+      if (rowClimStyle) rowClimStyle.style.display = (isAnyClimate || isMedia || isLightFamily || mode === 'garbage') ? 'block' : 'none';
       const curCStyle = (c.card_style || c.climate_style) === 'console' ? 'console' : 'normal';
       shadow.querySelectorAll('.clim-style-pill').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.cstyle === curCStyle);
@@ -6446,6 +6973,8 @@
       if (next.temp_step == null) delete next.temp_step;
       if (next.card_style) delete next.climate_style;
       if (!next.light_layout) delete next.light_layout;
+      if (next.schedule == null) delete next.schedule;
+      if (next.title == null || next.title === '') delete next.title;
       this._config = next;
       this._syncUI();
       this.dispatchEvent(new CustomEvent('config-changed', {

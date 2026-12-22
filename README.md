@@ -25,13 +25,13 @@ This project was born for the Home Assistant community, merging passion for smar
 ## Il Passo Successivo: `WeSmart-Card` (All-in-One Studio con Configurazione Grafica UI)
 
 > [!TIP]
-> **Nuova Generazione All-in-One ([`WeSmart-Card/wesmart-card.js`](WeSmart-Card/) — `v1.7.0-exp`)**  
+> **Nuova Generazione All-in-One ([`WeSmart-Card/wesmart-card.js`](WeSmart-Card/) — `v1.8.0-exp`)**  
 > **[`WeSmart-Card/`](WeSmart-Card/)** rappresenta il **passo evolutivo successivo** rispetto alle card singole precedenti. L'obiettivo è migliorare e ottimizzare l'esperienza d'uso introducendo una **UI di configurazione grafica dedicata (Visual Editor)** in stile *Bubble Card*, racchiusa in **un unico file `.js`** (`wesmart-card.js`, tag `custom:wesmart-card`).
 >
 > **Obiettivo del Progetto (Roadmap):**  
 > Portare progressivamente **tutte le card del catalogo WeSmart** dentro questa nuova versione All-in-One dotata di configuratore grafico, migliorarle, ottimizzarle e — dove possibile — **aggiungerne di nuove**.
 >
-> - **Moduli già attivi nel configuratore (`v1.7.0-exp`)**: **Light (Singola · Lista · Espandibile, slider orizzontali o verticali)** · **Button Pad (Tasto Mixer con LED)** · **Climate (Termostato)** · **Climate Compact (Multi-zona)** · **Media Player** · **Chart (Grafico con Scala Condivisa, Valori Puntuali/Media, Colori per Entità, Zoom & Tooltip)** · **History (Storico per riga con Colori Personalizzati)** + **Stile Normale o Console Vintage (tasti con LED, display LCD, fader da mixer)** + **Controllo Stile Sfondo, Opacità (0–100%) e Trasparenza Senza Bordi**
+> - **Moduli già attivi nel configuratore (`v1.8.0-exp`)**: **Light (Singola · Lista · Espandibile, slider orizzontali o verticali)** · **Button Pad (Tasto Mixer con LED)** · **Climate (Termostato)** · **Climate Compact (Multi-zona)** · **Media Player** · **Garbage (Raccolta Rifiuti senza integrazioni, anche a settimane alterne)** · **Chart (Grafico con Scala Condivisa, Valori Puntuali/Media, Colori per Entità, Zoom & Tooltip)** · **History (Storico per riga con Colori Personalizzati)** + **Stile Normale o Console Vintage (tasti con LED, display LCD, fader da mixer)** + **Controllo Stile Sfondo, Opacità (0–100%) e Trasparenza Senza Bordi**
 > - **[Vai alla Guida Completa di `WeSmart-Card/`](WeSmart-Card/README.md)** · **[Documentazione Tecnica](WeSmart-Card/DOCUMENTATION.md)**
 
 ![WeSmart Card All-in-One Visual Configurator](WeSmart-Card/assets/wesmart-card-configurator.png)
@@ -48,7 +48,7 @@ This project was born for the Home Assistant community, merging passion for smar
 > [!NOTE]
 > **WeSmart Labs Ufficialmente Chiuso:**  
 > Il laboratorio sperimentale dei Labs è giunto al termine.
-> - **WeSmart Garbage Solution**: ha completato la fase di incubazione ed è ora una card ufficiale integrata in [`cards/Garbage/`](cards/Garbage/) e disponibile anche come repository standalone ([wesmart-garbage-card](https://github.com/WeAreSmart-home/wesmart-garbage-card) + [wesmart-garbage backend](https://github.com/WeAreSmart-home/wesmart-garbage)).
+> - **WeSmart Garbage Solution**: ha completato la fase di incubazione ed è ora una card ufficiale integrata in [`cards/Garbage/`](cards/Garbage/) ed è ora anche un tipo della WeSmart Card All-in-One (`card_type: garbage`), che non richiede integrazioni. I repository separati ([wesmart-garbage-card](https://github.com/WeAreSmart-home/wesmart-garbage-card) + [wesmart-garbage backend](https://github.com/WeAreSmart-home/wesmart-garbage)) sono superati.
 > - **Prototipi Layout** (*Home Panel, Clean Panel, Surface, Cross Pad*): sono stati ritirati dal branch attivo e archiviati nella cronologia Git del progetto.
 
 ---
@@ -57,18 +57,18 @@ This project was born for the Home Assistant community, merging passion for smar
 ## The Next Step: `WeSmart-Card` (All-in-One Studio with Visual Editor GUI)
 
 > [!TIP]
-> **Next-Generation All-in-One Suite ([`WeSmart-Card/wesmart-card.js`](WeSmart-Card/#english) — `v1.7.0-exp`)**  
+> **Next-Generation All-in-One Suite ([`WeSmart-Card/wesmart-card.js`](WeSmart-Card/#english) — `v1.8.0-exp`)**  
 > **[`WeSmart-Card/`](WeSmart-Card/#english)** is the **next evolutionary step** beyond previous standalone cards. Its purpose is to streamline and optimize the user experience by introducing a **dedicated graphical configuration UI (Visual Editor)** inspired by *Bubble Card*, packaged into **a single `.js` file** (`wesmart-card.js`, tag `custom:wesmart-card`).
 >
 > **Project Goal & Roadmap:**  
 > Progressively bring **all cards from the WeSmart catalog** into this new GUI-configured All-in-One version, refine and improve them, and introduce **brand-new card types**.
 >
-> - **Modules currently active in the configurator (`v1.7.0-exp`)**: **Light (Single · List · Expandable, horizontal or vertical sliders)** · **Button Pad (Mixer Key with LED)** · **Climate (Thermostat)** · **Climate Compact (Multi-zone)** · **Media Player** · **Chart (Shared Y-Scale, Raw/Average Calculation, Per-Entity Colors, Zoom & Tooltip)** · **History (Per-row History with Custom Colors)** + **Normal or Vintage Console style (LED keys, LCD displays, mixer faders)** + **Custom Background Color, Opacity (0–100%) & Borderless Transparency**
+> - **Modules currently active in the configurator (`v1.8.0-exp`)**: **Light (Single · List · Expandable, horizontal or vertical sliders)** · **Button Pad (Mixer Key with LED)** · **Climate (Thermostat)** · **Climate Compact (Multi-zone)** · **Media Player** · **Garbage (Integration-free Waste Collection, alternate weeks supported)** · **Chart (Shared Y-Scale, Raw/Average Calculation, Per-Entity Colors, Zoom & Tooltip)** · **History (Per-row History with Custom Colors)** + **Normal or Vintage Console style (LED keys, LCD displays, mixer faders)** + **Custom Background Color, Opacity (0–100%) & Borderless Transparency**
 > - **[Read the `WeSmart-Card/` Guide (EN/IT)](WeSmart-Card/README.md#english)** · **[Technical Documentation (EN/IT)](WeSmart-Card/DOCUMENTATION.md#english)**
 
 > [!IMPORTANT]
 > **Unified Catalog (`cards/` — Original + InfiniteColor):**  
-> The *WeSmart Original* and *WeSmart InfiniteColor* collections have been unified into [`cards/`](cards/). Every standalone card defaults to the classic `#D97757` WeSmart palette and registers both `wesmart-[name]-card` and `wesmart-infinite-[name]-card` for 100% backwards compatibility. *WeSmart Labs* has been retired; *WeSmart Garbage* has graduated to [`cards/Garbage/`](cards/Garbage/).
+> The *WeSmart Original* and *WeSmart InfiniteColor* collections have been unified into [`cards/`](cards/). Every standalone card defaults to the classic `#D97757` WeSmart palette and registers both `wesmart-[name]-card` and `wesmart-infinite-[name]-card` for 100% backwards compatibility. *WeSmart Labs* has been retired; *WeSmart Garbage* has graduated to [`cards/Garbage/`](cards/Garbage/) and to the All-in-One `card_type: garbage`, which needs no integration; the separate `wesmart-garbage` and `wesmart-garbage-card` repositories are superseded.
 
 ---
 
@@ -93,7 +93,7 @@ Temi supportati / Supported themes: `dark`, `light`, `auto` (system `prefers-col
 
 | Card | Folder / Cartella | Primary YAML Tag | Backwards-Compatible Alias | Entity / Type |
 |------|-------------------|------------------|----------------------------|---------------|
-| **WeSmart Card (All-in-One)** | [`WeSmart-Card/`](WeSmart-Card/) | `wesmart-card` | — | **All-in-One with Visual Editor GUI** (`light`, `button`, `chart`, `history`, `climate`, `climate-compact`, `media-player` + upcoming modules) |
+| **WeSmart Card (All-in-One)** | [`WeSmart-Card/`](WeSmart-Card/) | `wesmart-card` | — | **All-in-One with Visual Editor GUI** (`light`, `button`, `chart`, `history`, `climate`, `climate-compact`, `media-player`, `garbage` + upcoming modules) |
 | **Battery** | [`cards/Battery/`](cards/Battery/) | `wesmart-battery-card` | `wesmart-battery-status-card`, `wesmart-infinite-battery-card` | `sensor.*` (batteries) |
 | **Buttons Bar** | [`cards/Buttons/`](cards/Buttons/) | `wesmart-buttons-bar-card` | `wesmart-infinite-buttons-bar-card` | any / service |
 | **Buttons Grid** | [`cards/Buttons/`](cards/Buttons/) | `wesmart-buttons-grid-card` | `wesmart-infinite-buttons-grid-card` | any / service |
