@@ -1,4 +1,4 @@
-# WeSmart Card (`wesmart-card.js` v1.6.0-exp) — Technical Documentation & Architecture
+# WeSmart Card (`wesmart-card.js` v1.7.0-exp) — Technical Documentation & Architecture
 
 **[Italiano](#italiano)** | **[English](#english)**
 
@@ -21,9 +21,7 @@ All'interno di `wesmart-card.js`, il registro `CARD_TYPES` definisce le tipologi
 
 ```js
 const CARD_TYPES = [
-  { id: 'light',         mode: 'single',  category: 'Lights',   icon: 'mdi:lightbulb-on',         name: 'Light',         sub: '1 Luce · Slider completi' },
-  { id: 'lights',        mode: 'list',    category: 'Lights',   icon: 'mdi:format-list-bulleted', name: 'Lights',        sub: 'Multi-luce · Toggle rapidi' },
-  { id: 'lights-expand', mode: 'expand',  category: 'Lights',   icon: 'mdi:tune-vertical',        name: 'Lights Expand', sub: 'Multi-luce · Slider inline' },
+  { id: 'light',         mode: 'single',  category: 'Lights',   icon: 'mdi:lightbulb-on',         name: 'Light',         sub: 'Singola · Lista · Espandibile' },
   { id: 'button',        mode: 'button',  category: 'Controls', icon: 'mdi:gesture-tap-button',   name: 'Button Pad',    sub: 'Tasto Mixer 1x1 / 2x2 · LED' },
   { id: 'climate',         mode: 'climate',         category: 'Climate', icon: 'mdi:thermostat',                name: 'Climate',         sub: 'Termostato · Modalità & Fan' },
   { id: 'climate-compact', mode: 'climate-compact', category: 'Climate', icon: 'mdi:home-thermometer-outline', name: 'Climate Compact', sub: 'Multi-zona · Step rapidi' },
@@ -35,7 +33,7 @@ const CARD_TYPES = [
 
 #### Adattamento dinamico dell'Editor Visuale (`WeSmartCardEditor`)
 Quando l'utente seleziona un `card_type` nel configuratore:
-- **Modalità `light`**: mostra il selettore entità singola (`domain: light`) e i toggle dedicati agli slider luce (*Luminosità*, *Kelvin*, *Hue RGB*, *Comprimi da spenta*, *Colore Dinamico RGB*).
+- **Modalità `light`**: mostra il selettore di layout (`Singola`, `Lista`, `Espandibile`), l'orientamento degli slider (`Orizzontale` / `Verticale`) e lo stile card (`Normale` / `Console`). In layout `Singola` mostra il selettore entità singola (`domain: light`) e i toggle dedicati agli slider luce (*Luminosità*, *Kelvin*, *Hue RGB*, *Comprimi da spenta*, *Colore Dinamico RGB*).
 - **Modalità `button` (Button Pad Mixer)**:
   - Sblocca il selettore entità singola per **tutti i domini** (`light.*`, `scene.*`, `switch.*`, `script.*`, `input_boolean.*`, `button.*`).
   - Mostra i controlli dedicati al tasto fisico da mixer:
@@ -45,7 +43,7 @@ Quando l'utente seleziona un `card_type` nel configuratore:
 - **Reset Aspetto**: il pulsante `Reset` nell'intestazione della sezione **2. Aspetto** riporta tema, colore accento, sfondo, opacità, bordi, colore dinamico e stile card (`card_style`) ai valori predefiniti.
 - **Modalità `climate`**: mostra il selettore entità singola filtrato su `domain: climate` e, nella sezione **3. Controlli & Comportamento**, il passo di regolazione (`temp_step`) e i toggle `show_hvac_modes`, `show_fan_mode`, `show_preset_mode`, `show_humidity`.
 - **Modalità `climate-compact`**: mostra l'elenco multi-entità filtrato su `domain: climate` e il passo di regolazione (`temp_step`). Passando a questa modalità, l'editor mantiene solo le entità `climate.*` già presenti nella lista.
-- **Modalità `lights` / `lights-expand`**: mostra l'elenco multi-entità con selettore filtrato su `domain: light`.
+- **Layout `Lista` / `Espandibile`**: mostra l'elenco multi-entità con selettore filtrato su `domain: light`; passando a questi layout l'editor mantiene solo le entità `light.*`.
 - **Modalità `chart` / `history`**:
   - Sblocca automaticamente il selettore di aggiunta entità su **tutti i domini** di Home Assistant (`sensor.*`, `binary_sensor.*`, `light.*`, `switch.*`, `climate.*`, ecc.).
   - Nelle impostazioni di ciascuna entità della lista, aggiunge il selettore **Colore Entità** (pulsante `Auto` per la rotazione cromatica automatica, 10 swatch rapidi, color picker nativo e campo HEX `#RRGGBB`).
@@ -72,7 +70,7 @@ sequenceDiagram
     Card-->>HA: Restituisce document.createElement('wesmart-card-editor')
     HA->>Editor: Imposta editor.hass = hass
     HA->>Editor: Chiama editor.setConfig(config)
-    Editor-->>User: Mostra griglia CARD_TYPES (Light / Lights / Lights Expand / Button Pad / Chart / History)
+    Editor-->>User: Mostra griglia CARD_TYPES (Light / Button Pad / Climate / Climate Compact / Media Player / Chart / History)
     User->>Editor: Clicca un Tipo di Card, sceglie Entità, Opzioni o Colore
     Editor->>HA: Dispara CustomEvent('config-changed', { detail: { config: newConfig } })
     HA->>Card: Chiama card.setConfig(newConfig) (Anteprima Live immediata)
@@ -87,26 +85,34 @@ sequenceDiagram
 | Proprietà | Tipo | Default | Descrizione |
 |---|---|---|---|
 | `type` | `string` | **Obbligatorio** | `custom:wesmart-card` |
-| `card_type` | `string` | `'light'` | Tipo di card: `'light'`, `'lights'`, `'lights-expand'`, `'button'`, `'chart'`, `'history'`, `'climate'`, `'climate-compact'`, `'media-player'`. |
+| `card_type` | `string` | `'light'` | Tipo di card: `'light'` (accetta anche i vecchi `'lights'` / `'lights-expand'`), `'button'`, `'chart'`, `'history'`, `'climate'`, `'climate-compact'`, `'media-player'`. |
 | `color` | `string` | `'#D97757'` | Colore base esadecimale (`#RRGGBB`) per il motore **InfiniteColor**. |
 | `theme` | `string` | `'dark'` | Tema superficie: `'dark'`, `'light'` oppure `'auto'`. |
 | `bg_color` | `string` | `null` *(Auto)* | Colore di sfondo personalizzato (`#RRGGBB`) che sovrascrive lo sfondo predefinito del tema e ricalcola il tono delle superfici interne. |
 | `bg_opacity` | `number` | `100` | Opacità dello sfondo della card da `0` a `100` (%). A `0%` la card diventa completamente trasparente e rimuove automaticamente anche bordi e ombra. |
 | `show_border` | `boolean` | `true` | Mostra o nasconde il contorno e l'ombra esterna della card (a `bg_opacity: 0` viene disattivato automaticamente). |
 | `show_footer` | `boolean` | `true` | Mostra o nasconde il footer WeSmart. |
+| `card_style` | `string` | `'normal'` | *(`light`, `climate`, `climate-compact`, `media-player`)* Stile grafico: `'normal'` oppure `'console'` (tasti fisici 3D con LED, display LCD incassati, fader da mixer). Il pulsante **Reset** nella sezione Aspetto dell'editor riporta tema, colori, sfondo, opacità, bordi e stile ai valori predefiniti. |
 
-#### Opzioni per `card_type: light` (Luce Singola)
+#### Opzioni per `card_type: light` (Luce Unificata)
 
 | Proprietà | Tipo | Default | Descrizione |
 |---|---|---|---|
-| `entity` | `string` | **Obbligatorio** | Entità `light.*` (es. `light.soggiorno`). |
+| `light_layout` | `string` | `'single'` | Layout: `'single'` (1 luce con slider completi), `'list'` (multi-luce con interruttori) oppure `'expand'` (multi-luce con slider inline per riga). |
+| `slider_orientation` | `string` | `'horizontal'` | *(Layout `single` ed `expand`)* `'horizontal'` oppure `'vertical'` (fader verticali affiancati come canali di un mixer). |
+| `card_style` | `string` | `'normal'` | `'normal'` oppure `'console'` (mixer moderno: fader con binario incassato, scala graduata e manopola metallica con linea luminosa; tasti di accensione con LED al posto degli interruttori). |
+| `entity` | `string` | **Obbligatorio** *(layout `single`)* | Entità `light.*` (es. `light.soggiorno`). |
+| `entities` | `array` | **Obbligatorio** *(layout `list` / `expand`)* | Array di stringhe (`light.id`) o oggetti `{ entity, name, icon }`. |
+| `title` | `string` | `'Lights'` | *(Layout `list` / `expand`)* Titolo del gruppo mostrato nell'header. |
 | `name` | `string` | `null` | Nome personalizzato. |
-| `icon` | `string` | `null` | Icona MDI personalizzata (es. `mdi:floor-lamp`). |
+| `icon` | `string` | `null` | Icona MDI personalizzata (es. `mdi:floor-lamp`; nei layout multi-luce è l'icona dell'header). |
 | `show_brightness` | `boolean` | `true` | Mostra lo slider Luminosità (1–100%). |
 | `show_color_temp` | `boolean` | `true` | Mostra lo slider Temperatura Colore (Kelvin), se supportato. |
 | `show_color` | `boolean` | `true` | Mostra lo slider Colore RGB (Hue 0–360°), se supportato. |
 | `collapse_when_off` | `boolean` | `false` | Nasconde gli slider quando la luce è spenta. |
 | `dynamic_light_color` | `boolean` | `false` | Adatta l'accento della card al colore reale RGB della lampadina accesa. |
+
+Compatibilità: `card_type: lights` equivale a `light` con `light_layout: list`; `card_type: lights-expand` equivale a `light` con `light_layout: expand`. La temperatura colore usa `color_temp_kelvin` (gli attributi in mireds restano letti come ripiego per integrazioni datate).
 
 #### Opzioni per `card_type: button` (Button Pad / Tasto Fisico Mixer)
 
@@ -168,14 +174,6 @@ In modalità `heat_cool` lo stepper della riga sposta l'intero intervallo (minim
 
 Ogni controllo appare solo se il dispositivo lo supporta (`supported_features`). Barra di avanzamento e volume sono trascinabili; in stile `console` il volume ha anche i tasti `− / +` (passo 5%).
 
-#### Opzioni per `card_type: lights` e `card_type: lights-expand` (Multi-Luce)
-
-| Proprietà | Tipo | Default | Descrizione |
-|---|---|---|---|
-| `title` | `string` | `'Lights'` | Titolo del gruppo mostrato nell'header. |
-| `icon` | `string` | `'mdi:lightbulb-group'` | Icona mostrata nell'header del gruppo. |
-| `entities` | `array` | **Obbligatorio** | Array di stringhe (`light.id`) o oggetti `{ entity, name, icon }`. |
-
 #### Opzioni per `card_type: chart` e `card_type: history` (Grafici & Storico)
 
 | Proprietà | Tipo | Default | Descrizione |
@@ -188,6 +186,83 @@ Ogni controllo appare solo se il dispositivo lo supporta (`supported_features`).
 | `height` | `number` | `100` | *(Solo `chart`)* Altezza in pixel dell'area del grafico SVG (`60` – `220`). |
 | `show_grid` | `boolean` | `false` | *(Solo `chart`)* Mostra le linee guida orizzontali dietro il grafico. |
 | `zoom` | `boolean` | `true` | *(Solo `chart`)* Abilita il Drag-to-Zoom interattivo col mouse o touch (doppio clic per resettare). |
+
+---
+
+### 4. Esempi YAML
+
+Tutte le opzioni sono configurabili dall'Editor Visuale; gli esempi seguenti mostrano il YAML equivalente.
+
+```yaml
+# Luce singola con fader verticali in stile Console (mixer)
+type: custom:wesmart-card
+card_type: light
+light_layout: single
+entity: light.soggiorno
+slider_orientation: vertical
+card_style: console
+```
+
+```yaml
+# Gruppo di luci espandibile
+type: custom:wesmart-card
+card_type: light
+light_layout: expand
+title: Piano Terra
+entities:
+  - light.soggiorno
+  - entity: light.cucina
+    name: Cucina
+```
+
+```yaml
+# Termostato in stile Console Vintage
+type: custom:wesmart-card
+card_type: climate
+entity: climate.soggiorno
+card_style: console
+temp_step: 0.5
+```
+
+```yaml
+# Clima multi-zona
+type: custom:wesmart-card
+card_type: climate-compact
+title: Clima Casa
+entities:
+  - climate.soggiorno
+  - climate.camera
+```
+
+```yaml
+# Media Player in stile Hi-Fi Console
+type: custom:wesmart-card
+card_type: media-player
+entity: media_player.soggiorno
+card_style: console
+show_source: true
+```
+
+```yaml
+# Tasto mixer 2x2 per una scena
+type: custom:wesmart-card
+card_type: button
+entity: scene.cinema
+button_size: 2x2
+hold_action: more-info
+```
+
+```yaml
+# Grafico con due sensori e colore personalizzato
+type: custom:wesmart-card
+card_type: chart
+title: Temperature
+hours: 24
+entities:
+  - sensor.temperatura_soggiorno
+  - entity: sensor.temperatura_esterna
+    color: "#3B82F6"
+```
 
 ---
 
@@ -206,9 +281,7 @@ Inside `wesmart-card.js`, the `CARD_TYPES` registry defines the card types selec
 
 ```js
 const CARD_TYPES = [
-  { id: 'light',         mode: 'single',  category: 'Lights',   icon: 'mdi:lightbulb-on',         name: 'Light',         sub: '1 Luce · Slider completi' },
-  { id: 'lights',        mode: 'list',    category: 'Lights',   icon: 'mdi:format-list-bulleted', name: 'Lights',        sub: 'Multi-luce · Toggle rapidi' },
-  { id: 'lights-expand', mode: 'expand',  category: 'Lights',   icon: 'mdi:tune-vertical',        name: 'Lights Expand', sub: 'Multi-luce · Slider inline' },
+  { id: 'light',         mode: 'single',  category: 'Lights',   icon: 'mdi:lightbulb-on',         name: 'Light',         sub: 'Singola · Lista · Espandibile' },
   { id: 'button',        mode: 'button',  category: 'Controls', icon: 'mdi:gesture-tap-button',   name: 'Button Pad',    sub: 'Tasto Mixer 1x1 / 2x2 · LED' },
   { id: 'climate',         mode: 'climate',         category: 'Climate', icon: 'mdi:thermostat',                name: 'Climate',         sub: 'Termostato · Modalità & Fan' },
   { id: 'climate-compact', mode: 'climate-compact', category: 'Climate', icon: 'mdi:home-thermometer-outline', name: 'Climate Compact', sub: 'Multi-zona · Step rapidi' },
@@ -220,7 +293,7 @@ const CARD_TYPES = [
 
 #### Dynamic Adaptation in the Visual Editor (`WeSmartCardEditor`)
 When the user selects a `card_type` in the configurator:
-- **`light` mode**: displays the single-entity picker (`domain: light`) and dedicated light slider toggles (*Brightness*, *Kelvin*, *Hue RGB*, *Collapse when off*, *Dynamic RGB light color*).
+- **`light` mode**: displays the layout selector (`Single`, `List`, `Expandable`), slider orientation (`Horizontal` / `Vertical`) and card style (`Normal` / `Console`). In the `Single` layout it displays the single-entity picker (`domain: light`) and dedicated light slider toggles (*Brightness*, *Kelvin*, *Hue RGB*, *Collapse when off*, *Dynamic RGB light color*).
 - **`button` mode (Button Pad Mixer)**:
   - Unlocks the single-entity picker across **all domains** (`light.*`, `scene.*`, `switch.*`, `script.*`, `input_boolean.*`, `button.*`).
   - Displays physical mixer button controls:
@@ -230,7 +303,7 @@ When the user selects a `card_type` in the configurator:
 - **Appearance Reset**: the `Reset` button in the header of section **2. Appearance** restores theme, accent color, background, opacity, borders, dynamic color and card style (`card_style`) to their defaults.
 - **`climate` mode**: displays the single-entity picker filtered to `domain: climate` and, in section **3. Controls & Behavior**, the temperature step (`temp_step`) plus the `show_hvac_modes`, `show_fan_mode`, `show_preset_mode` and `show_humidity` toggles.
 - **`climate-compact` mode**: displays the multi-entity list manager filtered to `domain: climate` and the temperature step (`temp_step`). When switching to this mode, the editor keeps only the `climate.*` entities already in the list.
-- **`lights` / `lights-expand` modes**: displays the multi-entity list manager with the entity picker filtered to `domain: light`.
+- **`List` / `Expandable` layouts**: display the multi-entity list manager with the entity picker filtered to `domain: light`; when switching to these layouts the editor keeps only `light.*` entities.
 - **`chart` / `history` modes**:
   - Automatically unlocks the entity picker across **all Home Assistant domains** (`sensor.*`, `binary_sensor.*`, `light.*`, `switch.*`, `climate.*`, etc.).
   - In each entity's inline edit panel, adds the **Entity Color** picker (`Auto` button for automatic golden-angle palette, 10 quick swatches, native color input, and `#RRGGBB` HEX field).
@@ -258,26 +331,34 @@ When the user selects a `card_type` in the configurator:
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `type` | `string` | **Required** | `custom:wesmart-card` |
-| `card_type` | `string` | `'light'` | Card mode: `'light'`, `'lights'`, `'lights-expand'`, `'button'`, `'chart'`, `'history'`, `'climate'`, `'climate-compact'`, `'media-player'`. |
+| `card_type` | `string` | `'light'` | Card mode: `'light'` (legacy `'lights'` / `'lights-expand'` also accepted), `'button'`, `'chart'`, `'history'`, `'climate'`, `'climate-compact'`, `'media-player'`. |
 | `color` | `string` | `'#D97757'` | Base HEX color (`#RRGGBB`) for the **InfiniteColor** engine. |
 | `theme` | `string` | `'dark'` | Surface theme: `'dark'`, `'light'`, or `'auto'`. |
 | `bg_color` | `string` | `null` *(Auto)* | Custom background color (`#RRGGBB`) overriding the default theme background and adapting inner surface tones. |
 | `bg_opacity` | `number` | `100` | Background opacity from `0` to `100` (%). At `0%` the card becomes completely transparent and automatically removes borders and shadows. |
 | `show_border` | `boolean` | `true` | Shows or hides the outer card border and shadow (automatically disabled when `bg_opacity: 0`). |
 | `show_footer` | `boolean` | `true` | Shows or hides the bottom WeSmart status bar. |
+| `card_style` | `string` | `'normal'` | *(`light`, `climate`, `climate-compact`, `media-player`)* Visual style: `'normal'` or `'console'` (3D physical LED keys, recessed LCD displays, mixer faders). The **Reset** button in the editor's Appearance section restores theme, colors, background, opacity, borders and style to their defaults. |
 
-#### Options for `card_type: light` (Single Light)
+#### Options for `card_type: light` (Unified Light)
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `entity` | `string` | **Required** | `light.*` entity ID (e.g. `light.living_room`). |
+| `light_layout` | `string` | `'single'` | Layout: `'single'` (1 light with full sliders), `'list'` (multi-light with switches) or `'expand'` (multi-light with inline per-row sliders). |
+| `slider_orientation` | `string` | `'horizontal'` | *(`single` and `expand` layouts)* `'horizontal'` or `'vertical'` (vertical faders side by side like mixer channels). |
+| `card_style` | `string` | `'normal'` | `'normal'` or `'console'` (modern mixer: faders with recessed groove, scale ticks and metal knob with glowing line; LED power keys instead of switches). |
+| `entity` | `string` | **Required** *(`single` layout)* | `light.*` entity ID (e.g. `light.living_room`). |
+| `entities` | `array` | **Required** *(`list` / `expand` layouts)* | Array of entity ID strings (`light.id`) or objects `{ entity, name, icon }`. |
+| `title` | `string` | `'Lights'` | *(`list` / `expand` layouts)* Group title displayed in the card header. |
 | `name` | `string` | `null` | Custom display name override. |
-| `icon` | `string` | `null` | Custom MDI icon override (e.g. `mdi:floor-lamp`). |
+| `icon` | `string` | `null` | Custom MDI icon override (e.g. `mdi:floor-lamp`; header icon in multi-light layouts). |
 | `show_brightness` | `boolean` | `true` | Displays the Brightness slider (1–100%). |
 | `show_color_temp` | `boolean` | `true` | Displays the Color Temperature slider (Kelvin), if supported. |
 | `show_color` | `boolean` | `true` | Displays the RGB Hue slider (0–360°), if supported. |
 | `collapse_when_off` | `boolean` | `false` | Collapses all sliders when the light is turned off. |
 | `dynamic_light_color` | `boolean` | `false` | Tints the card accent with the real RGB color of the active bulb. |
+
+Compatibility: `card_type: lights` equals `light` with `light_layout: list`; `card_type: lights-expand` equals `light` with `light_layout: expand`. Color temperature uses `color_temp_kelvin` (mired attributes are still read as a fallback for older integrations).
 
 #### Options for `card_type: button` (Button Pad / Physical Mixer Key)
 
@@ -339,14 +420,6 @@ In `heat_cool` mode the row stepper shifts the whole range (low and high togethe
 
 Each control appears only if the device supports it (`supported_features`). Progress and volume bars are draggable; in `console` style the volume also has `− / +` keys (5% step).
 
-#### Options for `card_type: lights` & `card_type: lights-expand` (Multi-Light)
-
-| Property | Type | Default | Description |
-|---|---|---|---|
-| `title` | `string` | `'Lights'` | Group title displayed in the card header. |
-| `icon` | `string` | `'mdi:lightbulb-group'` | Header icon for the group. |
-| `entities` | `array` | **Required** | Array of entity ID strings (`light.id`) or objects `{ entity, name, icon }`. |
-
 #### Options for `card_type: chart` & `card_type: history` (Graphs & History)
 
 | Property | Type | Default | Description |
@@ -359,3 +432,80 @@ Each control appears only if the device supports it (`supported_features`). Prog
 | `height` | `number` | `100` | *(`chart` only)* Height in pixels of the SVG chart area (`60` – `220`). |
 | `show_grid` | `boolean` | `false` | *(`chart` only)* Renders horizontal guide lines behind the chart. |
 | `zoom` | `boolean` | `true` | *(`chart` only)* Enables interactive mouse/touch Drag-to-Zoom (double-click to reset). |
+
+---
+
+### 4. YAML Examples
+
+Every option can be set from the Visual Editor; the examples below show the equivalent YAML.
+
+```yaml
+# Single light with vertical faders in Console (mixer) style
+type: custom:wesmart-card
+card_type: light
+light_layout: single
+entity: light.living_room
+slider_orientation: vertical
+card_style: console
+```
+
+```yaml
+# Expandable light group
+type: custom:wesmart-card
+card_type: light
+light_layout: expand
+title: Ground Floor
+entities:
+  - light.living_room
+  - entity: light.kitchen
+    name: Kitchen
+```
+
+```yaml
+# Thermostat in Vintage Console style
+type: custom:wesmart-card
+card_type: climate
+entity: climate.living_room
+card_style: console
+temp_step: 0.5
+```
+
+```yaml
+# Multi-zone climate
+type: custom:wesmart-card
+card_type: climate-compact
+title: Home Climate
+entities:
+  - climate.living_room
+  - climate.bedroom
+```
+
+```yaml
+# Media Player in Hi-Fi Console style
+type: custom:wesmart-card
+card_type: media-player
+entity: media_player.living_room
+card_style: console
+show_source: true
+```
+
+```yaml
+# 2x2 mixer key for a scene
+type: custom:wesmart-card
+card_type: button
+entity: scene.cinema
+button_size: 2x2
+hold_action: more-info
+```
+
+```yaml
+# Chart with two sensors and a custom color
+type: custom:wesmart-card
+card_type: chart
+title: Temperature
+hours: 24
+entities:
+  - sensor.living_room_temperature
+  - entity: sensor.outdoor_temperature
+    color: "#3B82F6"
+```

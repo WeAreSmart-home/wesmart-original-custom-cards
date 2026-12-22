@@ -2,9 +2,10 @@
  * WeSmart Card (All-in-One Modular Suite) - Home Assistant Custom Card
  * Bubble-Card style single file & single card with Visual Editor GUI.
  * Selectable Card Types (card_type):
- *   - 'light'         (alias 'single') : Single light entity card with brightness, Kelvin/CT, and hue RGB slider
- *   - 'lights'        (alias 'list')   : Multi-entity compact light list with master & per-row toggles
- *   - 'lights-expand' (alias 'expand') : Multi-entity light list with animated inline brightness & CT sliders
+ *   - 'light' : Unified light card. light_layout selects the layout:
+ *                 'single' (1 light, brightness / Kelvin / hue faders), 'list' (multi-light with toggles),
+ *                 'expand' (multi-light with inline faders). slider_orientation: horizontal | vertical.
+ *               Legacy card_type 'lights' and 'lights-expand' are still accepted.
  *   - 'chart'                          : Interactive single/multi-entity chart with drag-to-zoom, tooltip & time pills
  *   - 'history'                        : Multi-entity history card with per-row SVG line chart or binary timeline bar
  *   - 'button'                         : Tactile mixer button pad (1x1 / 2x2 / full) with corner LED
@@ -13,13 +14,13 @@
  *   - 'media-player'    (alias 'media')        : Media player with artwork, seekable progress, transport, volume & source
  * Card style (card_style: normal | console) for climate, climate-compact and media-player.
  * Infinite Color Engine: full palette derived from a single base color (#D97757 default).
- * Version: 1.6.0-exp
+ * Version: 1.7.0-exp
  */
 
 (() => {
   'use strict';
 
-  const CARD_VERSION = '1.6.0-exp';
+  const CARD_VERSION = '1.7.0-exp';
 
   const HOURS_OPTIONS = [1, 6, 24, 168];
   const HOURS_LABELS  = { 1: '1h', 6: '6h', 24: '24h', 168: '7d' };
@@ -43,9 +44,7 @@
 
   // ─── Modular Card Type Registry (Extensible for Climate, Sensors, Doors, etc.) ─
   const CARD_TYPES = [
-    { id: 'light',         mode: 'single',  category: 'Lights',   icon: 'mdi:lightbulb-on',         name: 'Light',         sub: '1 Luce · Slider completi' },
-    { id: 'lights',        mode: 'list',    category: 'Lights',   icon: 'mdi:format-list-bulleted', name: 'Lights',        sub: 'Multi-luce · Toggle rapidi' },
-    { id: 'lights-expand', mode: 'expand',  category: 'Lights',   icon: 'mdi:tune-vertical',        name: 'Lights Expand', sub: 'Multi-luce · Slider inline' },
+    { id: 'light',         mode: 'single',  category: 'Lights',   icon: 'mdi:lightbulb-on',         name: 'Light',         sub: 'Singola · Lista · Espandibile' },
     { id: 'button',        mode: 'button',  category: 'Controls', icon: 'mdi:gesture-tap-button',   name: 'Button Pad',    sub: 'Tasto Mixer 1x1 / 2x2 · LED' },
     { id: 'climate',         mode: 'climate',         category: 'Climate', icon: 'mdi:thermostat',     name: 'Climate',         sub: 'Termostato · Modalità & Fan' },
     { id: 'climate-compact', mode: 'climate-compact', category: 'Climate', icon: 'mdi:home-thermometer-outline', name: 'Climate Compact', sub: 'Multi-zona · Step rapidi' },
@@ -67,6 +66,19 @@
     if (t === 'climate-compact' || t === 'climate_compact' || t === 'climate-list') return 'climate-compact';
     if (t === 'media-player' || t === 'media_player' || t === 'media') return 'media';
     return null;
+  }
+
+  const LIGHT_MODES = ['single', 'list', 'expand'];
+
+  // Full mode resolution: card_type 'light' + light_layout (single | list | expand)
+  function resolveMode(config) {
+    const m = resolveModeFromType(config?.card_type);
+    if (m === 'single') {
+      const layout = String(config?.light_layout || '').toLowerCase();
+      if (layout === 'list') return 'list';
+      if (layout === 'expand') return 'expand';
+    }
+    return m;
   }
 
   function modeToCanonicalType(mode) {
@@ -1505,6 +1517,164 @@
     border: none; border-radius: 8px; background: rgba(0, 0, 0, 0.45); color: var(--accent);
     box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.05);
   }
+
+  /* ── 12. Light family: vertical faders (slider_orientation: vertical) ── */
+  .lt-key { display: none; }
+  .hue-slider .slider-thumb { background: var(--hue-color, #fff); }
+  .card.faders-vertical .controls { flex-direction: row; justify-content: space-around; align-items: stretch; gap: 10px; }
+  .card.faders-vertical .control-row { flex: 1; align-items: center; gap: 10px; }
+  .card.faders-vertical .control-label { flex-direction: column; justify-content: flex-end; gap: 3px; text-align: center; min-height: 44px; }
+  .card.faders-vertical .slider-wrapper { width: 46px; height: 180px; }
+  .card.faders-vertical .slider-fill {
+    top: auto; right: 0; bottom: 0; left: 0;
+    border-right: none; border-top: 2px solid var(--accent);
+    background: linear-gradient(0deg, var(--accent-soft), rgba(255,255,255,0.04));
+  }
+  .card.faders-vertical .slider-wrapper.ct-slider .slider-fill {
+    background: linear-gradient(0deg, rgba(96, 180, 216, 0.2), rgba(245, 166, 35, 0.25));
+    border-top-color: #F5A623;
+  }
+  .card.faders-vertical .slider-wrapper.hue-slider {
+    background: linear-gradient(to top,
+      hsl(0, 85%, 55%), hsl(30, 85%, 55%), hsl(60, 85%, 55%),
+      hsl(120, 75%, 50%), hsl(180, 80%, 50%), hsl(240, 85%, 60%),
+      hsl(300, 80%, 55%), hsl(360, 85%, 55%));
+  }
+  .card.faders-vertical .slider-thumb { top: auto; left: 50%; transform: translate(-50%, 50%); }
+  .card.faders-vertical .slider-wrapper:active .slider-thumb,
+  .card.faders-vertical .slider-wrapper.dragging .slider-thumb { transform: translate(-50%, 50%) scale(1.25); }
+  .card.faders-vertical .controls-wrapper { max-height: 320px; }
+
+  .card.faders-vertical .slider-section { flex-direction: row; justify-content: center; gap: 34px; padding-top: 4px; }
+  .card.faders-vertical .exp-slider-row { flex-direction: column-reverse; gap: 8px; }
+  .card.faders-vertical .slider-track-wrap { flex: none; width: 34px; height: 130px; justify-content: center; }
+  .card.faders-vertical .slider-track { width: 5px; height: 100%; }
+  .card.faders-vertical .brightness-track .exp-fill { position: absolute; left: 0; bottom: 0; width: 100%; }
+  .card.faders-vertical .colortemp-track { background: linear-gradient(to top, #E8874A 0%, #F5C890 45%, #FFF4E8 68%, #C8E2FF 100%); }
+  .card.faders-vertical .exp-thumb { top: auto; left: 50%; transform: translate(-50%, 50%); }
+  .card.faders-vertical .slider-val { text-align: center; min-width: 0; }
+  .card.faders-vertical .light-item.expanded .expand-panel { max-height: 260px; }
+
+  /* ── 13. Light family Console Style (modern mixer) ── */
+  .card.style-console .lt-key {
+    display: flex; align-items: center; justify-content: center; position: relative;
+    width: 48px; height: 40px; border-radius: 10px; cursor: pointer; flex-shrink: 0;
+    background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.10); color: var(--text-muted);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.16),
+      inset 0 -3px 0 rgba(0, 0, 0, 0.45),
+      0 3px 8px rgba(0, 0, 0, 0.40),
+      0 0 0 3px rgba(0, 0, 0, 0.30);
+    transition: transform 0.09s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s ease, color 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card.style-console .lt-key ha-icon { --mdc-icon-size: 18px; }
+  .card.style-console .lt-key.row-key { width: 44px; height: 32px; border-radius: 8px; }
+  .card.style-console .lt-key.row-key ha-icon { --mdc-icon-size: 15px; }
+  .card.style-console .lt-key:active,
+  .card.style-console .lt-key.on {
+    transform: translateY(2px);
+    box-shadow:
+      inset 0 2px 4px rgba(0, 0, 0, 0.45),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.30),
+      0 1px 2px rgba(0, 0, 0, 0.35),
+      0 0 0 3px rgba(0, 0, 0, 0.30);
+  }
+  .card.style-console .lt-key.on { color: var(--accent); }
+  .card.style-console .lt-key.on .key-led {
+    background: var(--accent);
+    box-shadow: 0 0 4px var(--accent), 0 0 10px var(--accent), inset 0 0 1.5px #fff;
+  }
+  .card.style-console .lt-key.row-key .key-led { top: 4px; right: 4px; width: 5px; height: 5px; }
+  .card.style-console .row-toggle { display: none; }
+  .card.style-console .light-row { padding-right: 6px; }
+  .card.style-console .light-item.expanded { background: rgba(0, 0, 0, 0.18); }
+
+  /* Fader channel (single): groove + LED strip + metal knob with scale ticks */
+  .card.style-console .controls { gap: 18px; }
+  .card.style-console .slider-wrapper {
+    height: 44px; margin: 0 12px; overflow: visible; border: none; border-radius: 0;
+    background: transparent !important;
+  }
+  .card.style-console .slider-wrapper::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 6px; transform: translateY(-50%);
+    border-radius: 3px; background: rgba(0, 0, 0, 0.85);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+  .card.style-console .slider-wrapper::after {
+    content: ''; position: absolute; inset: 4px 0; pointer-events: none;
+    background: repeating-linear-gradient(90deg, hsla(0, 0%, 100%, 0.18) 0 1px, transparent 1px 10%);
+    -webkit-mask: linear-gradient(to bottom, #000 0 24%, transparent 24% 76%, #000 76% 100%);
+            mask: linear-gradient(to bottom, #000 0 24%, transparent 24% 76%, #000 76% 100%);
+  }
+  .card.style-console .slider-wrapper.ct-slider::before { background: linear-gradient(90deg, #E8874A, #F5C890 45%, #FFF4E8 68%, #C8E2FF); }
+  .card.style-console .slider-wrapper.hue-slider::before {
+    background: linear-gradient(90deg, hsl(0,85%,55%), hsl(60,85%,55%), hsl(120,75%,50%), hsl(180,80%,50%), hsl(240,85%,60%), hsl(300,80%,55%), hsl(360,85%,55%));
+  }
+  .card.style-console .slider-wrapper.ct-slider .slider-fill,
+  .card.style-console .slider-wrapper.hue-slider .slider-fill { display: none !important; }
+  .card.style-console .slider-fill {
+    top: 50%; bottom: auto; height: 4px; transform: translateY(-50%); z-index: 1;
+    border: none; border-radius: 2px; background: var(--accent);
+    box-shadow: 0 0 8px var(--accent-glow), 0 0 2px var(--accent);
+  }
+  .card.style-console .slider-thumb,
+  .card.style-console .exp-thumb {
+    z-index: 2; width: 22px; height: 38px; border-radius: 5px;
+    background: linear-gradient(90deg, #2a2624 0%, #57504b 22%, #3b3532 50%, #57504b 78%, #2a2624 100%) !important;
+    border: 1px solid rgba(0, 0, 0, 0.65);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transform: translate(-50%, -50%) !important;
+  }
+  .card.style-console .slider-thumb::after,
+  .card.style-console .exp-thumb::after {
+    content: ''; position: absolute; left: 50%; top: 5px; bottom: 5px; width: 2px; transform: translateX(-50%);
+    border-radius: 1px; background: var(--cap-line, var(--accent)); box-shadow: 0 0 6px var(--cap-line, var(--accent));
+  }
+  .card.style-console .hue-slider .slider-thumb { --cap-line: var(--hue-color, #fff); border: 1px solid rgba(0, 0, 0, 0.65); }
+  .card.style-console .ct-slider .slider-thumb, .card.style-console .colortemp-track .exp-thumb { --cap-line: #FFF4E8; }
+
+  /* Fader (single) vertical */
+  .card.style-console.faders-vertical .slider-wrapper { width: 56px; height: 190px; margin: 10px auto; }
+  .card.style-console.faders-vertical .slider-wrapper::before { left: 50%; right: auto; top: 0; bottom: 0; width: 6px; height: auto; transform: translateX(-50%); }
+  .card.style-console.faders-vertical .slider-wrapper::after {
+    inset: 0 6px;
+    background: repeating-linear-gradient(0deg, hsla(0, 0%, 100%, 0.18) 0 1px, transparent 1px 10%);
+    -webkit-mask: linear-gradient(to right, #000 0 22%, transparent 22% 78%, #000 78% 100%);
+            mask: linear-gradient(to right, #000 0 22%, transparent 22% 78%, #000 78% 100%);
+  }
+  .card.style-console.faders-vertical .slider-wrapper.ct-slider::before { background: linear-gradient(0deg, #E8874A, #F5C890 45%, #FFF4E8 68%, #C8E2FF); }
+  .card.style-console.faders-vertical .slider-wrapper.hue-slider::before {
+    background: linear-gradient(0deg, hsl(0,85%,55%), hsl(60,85%,55%), hsl(120,75%,50%), hsl(180,80%,50%), hsl(240,85%,60%), hsl(300,80%,55%), hsl(360,85%,55%));
+  }
+  .card.style-console.faders-vertical .slider-fill {
+    top: auto; bottom: 0; left: 50%; right: auto; width: 4px; height: auto; transform: translateX(-50%);
+  }
+  .card.style-console.faders-vertical .slider-thumb,
+  .card.style-console.faders-vertical .exp-thumb {
+    width: 40px; height: 22px; top: auto;
+    background: linear-gradient(180deg, #2a2624 0%, #57504b 22%, #3b3532 50%, #57504b 78%, #2a2624 100%) !important;
+    transform: translate(-50%, 50%) !important;
+  }
+  .card.style-console.faders-vertical .slider-thumb::after,
+  .card.style-console.faders-vertical .exp-thumb::after { left: 5px; right: 5px; top: 50%; bottom: auto; width: auto; height: 2px; transform: translateY(-50%); }
+
+  /* Fader (expand rows) */
+  .card.style-console .slider-track-wrap { height: 34px; }
+  .card.style-console .slider-track {
+    height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.85);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+  .card.style-console .colortemp-track { background: linear-gradient(to right, #E8874A 0%, #F5C890 45%, #FFF4E8 68%, #C8E2FF 100%); }
+  .card.style-console .brightness-track .exp-fill { box-shadow: 0 0 8px var(--accent-glow); }
+  .card.style-console .exp-thumb { width: 16px; height: 28px; border-radius: 4px; top: 50%; }
+  .card.style-console.faders-vertical .slider-track-wrap { width: 46px; height: 140px; }
+  .card.style-console.faders-vertical .slider-track { width: 6px; height: 100%; }
+  .card.style-console.faders-vertical .colortemp-track { background: linear-gradient(to top, #E8874A 0%, #F5C890 45%, #FFF4E8 68%, #C8E2FF 100%); }
+  .card.style-console.faders-vertical .exp-thumb { width: 32px; height: 18px; }
+  .card.style-console .slider-val { font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace; color: var(--accent); }
+  .card.style-console .control-value { font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace; color: var(--accent); }
   `;
 
   // ─── Unified All-in-One Custom Element (WeSmartCard) ─────────────────────────
@@ -1556,7 +1726,7 @@
     }
 
     get _mode() {
-      const resolved = resolveModeFromType(this._config.card_type);
+      const resolved = resolveMode(this._config);
       if (resolved) return resolved;
       if (this._forcedMode) return this._forcedMode;
       if (Array.isArray(this._config.entities) && this._config.entities.length > 0 && !this._config.entity) {
@@ -1602,6 +1772,8 @@
         show_humidity:       true,
         temp_step:           null,
         card_style:          null,
+        light_layout:        null,
+        slider_orientation:  'horizontal',
         show_shuffle:        true,
         show_repeat:         true,
         show_volume:         true,
@@ -1880,8 +2052,9 @@
       const bgOpacity = this._clamp(Number.isFinite(rawOp) ? rawOp : 100, 0, 100);
       const hasBorder = this._config.show_border !== false && bgOpacity > 0;
       const btnSizeCls = mode === 'button' ? ` size-${this._config.button_size || '1x1'}` : '';
-      const styledMode   = mode === 'climate' || mode === 'climate-compact' || mode === 'media';
-      const climStyleCls = styledMode && this._config.card_style === 'console' ? ' style-console' : '';
+      const styledMode   = mode === 'climate' || mode === 'climate-compact' || mode === 'media' || LIGHT_MODES.includes(mode);
+      const climStyleCls = (styledMode && this._config.card_style === 'console' ? ' style-console' : '')
+        + ((mode === 'single' || mode === 'expand') && this._config.slider_orientation === 'vertical' ? ' faders-vertical' : '');
       this._mpStopTimer();
       this._card = document.createElement('div');
       this._card.className = `card mode-${mode}${btnSizeCls}${climStyleCls}${bgOpacity <= 0 ? ' no-bg' : ''}${!hasBorder ? ' no-border' : ''}`;
@@ -1950,6 +2123,7 @@
           <div class="toggle-track"></div>
           <div class="toggle-thumb"></div>
         </label>
+        <button type="button" class="lt-key" id="lt-power" aria-label="Power"><span class="key-led"></span><ha-icon icon="mdi:power"></ha-icon></button>
       </div>
 
       <div class="controls-wrapper" id="controls-wrapper">
@@ -2046,6 +2220,7 @@
 
       this._q('#toggle').classList.toggle('active', isOn);
       this._q('#toggle-input').checked = isOn;
+      this._q('#lt-power')?.classList.toggle('on', isOn && !isUnavail);
 
       const wrapper = this._q('#controls-wrapper');
       if (wrapper) {
@@ -2112,7 +2287,8 @@
     }
 
     _bindSingleEvents() {
-      this._q('#toggle')?.addEventListener('click', () => this._toggleSingle());
+      this._q('#toggle')?.addEventListener('click', (e) => { e.preventDefault(); this._toggleSingle(); });
+      this._q('#lt-power')?.addEventListener('click', () => this._toggleSingle());
       this._q('#icon-btn')?.addEventListener('click', () => this._toggleSingle());
 
       this._bindSlider(
@@ -2123,7 +2299,7 @@
         },
         (pct) => {
           this._isDraggingBrightness = false;
-          this._callService('light', 'turn_on', { brightness: Math.round((pct / 100) * 255) });
+          this._callService('light', 'turn_on', { brightness: Math.max(1, Math.round((pct / 100) * 255)) });
         }
       );
 
@@ -2169,6 +2345,7 @@
             <div class="toggle-track"></div>
             <div class="toggle-thumb"></div>
           </label>
+          <button type="button" class="lt-key row-key" id="rkey-${i}" aria-label="Toggle"><span class="key-led"></span><ha-icon icon="mdi:power"></ha-icon></button>
         </div>
       `).join('');
 
@@ -2188,6 +2365,7 @@
             <div class="toggle-track"></div>
             <div class="toggle-thumb"></div>
           </label>
+          <button type="button" class="lt-key" id="lt-power" aria-label="Master"><span class="key-led"></span><ha-icon icon="mdi:power"></ha-icon></button>
         </div>
         <div class="separator"></div>
         <div class="lights-list" id="lights-list">${rowsHTML}</div>
@@ -2222,7 +2400,8 @@
         else if (isOn) {
           const parts = [];
           if (attrs.brightness != null) parts.push(`${Math.round(attrs.brightness / 2.55)}%`);
-          if (attrs.color_temp != null) parts.push(`${Math.round(1000000 / attrs.color_temp)}K`);
+          const kNow = this._lightKelvin(attrs);
+          if (kNow != null) parts.push(`${kNow}K`);
           stateText = parts.length ? parts.join(' · ') : 'On';
         }
 
@@ -2236,6 +2415,7 @@
         const stateEl = this._q(`#state-${i}`); if (stateEl) stateEl.textContent = stateText;
         if (toggle) toggle.classList.toggle('active', isOn);
         if (input)  input.checked = isOn;
+        this._q(`#rkey-${i}`)?.classList.toggle('on', isOn && !isUnavail);
       });
 
       const subtitle = this._q('#header-subtitle');
@@ -2245,10 +2425,19 @@
       this._q('#master-toggle')?.classList.toggle('active', onCount > 0);
       const masterInput = this._q('#master-input');
       if (masterInput) masterInput.checked = onCount > 0;
+      this._q('#lt-power')?.classList.toggle('on', onCount > 0);
     }
 
     _bindListEvents() {
-      this._q('#master-toggle')?.addEventListener('click', () => {
+      const masterAction = () => {
+        if (!this._hass) return;
+        const anyOn  = this._entities.some(cfg => this._hass.states[cfg.entity]?.state === 'on');
+        const action = anyOn ? 'turn_off' : 'turn_on';
+        this._entities.forEach(cfg => this._hass.callService('light', action, { entity_id: cfg.entity }));
+      };
+      this._q('#lt-power')?.addEventListener('click', masterAction);
+      this._q('#master-toggle')?.addEventListener('click', (e) => {
+        e.preventDefault();
         if (!this._hass) return;
         const anyOn = this._entities.some(cfg => this._hass.states[cfg.entity]?.state === 'on');
         const action = anyOn ? 'turn_off' : 'turn_on';
@@ -2256,8 +2445,15 @@
       });
 
       this._entities.forEach((cfg, i) => {
+        this._q(`#rkey-${i}`)?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const st = this._hass?.states[cfg.entity];
+          if (!st || st.state === 'unavailable') return;
+          this._hass.callService('light', st.state === 'on' ? 'turn_off' : 'turn_on', { entity_id: cfg.entity });
+        });
         this._q(`#toggle-${i}`)?.addEventListener('click', (e) => {
           e.stopPropagation();
+          e.preventDefault();
           if (!this._hass) return;
           const stateObj = this._hass.states[cfg.entity];
           if (!stateObj || stateObj.state === 'unavailable') return;
@@ -2266,7 +2462,7 @@
       });
 
       this._q('#lights-list')?.addEventListener('click', (e) => {
-        if (e.target.closest('.row-toggle')) return;
+        if (e.target.closest('.row-toggle') || e.target.closest('.row-key')) return;
         const row = e.target.closest('.light-row');
         if (!row) return;
         const idx = parseInt(row.dataset.index, 10);
@@ -2301,6 +2497,7 @@
               <div class="toggle-track"></div>
               <div class="toggle-thumb"></div>
             </label>
+            <button type="button" class="lt-key row-key" id="rkey-${i}" aria-label="Toggle"><span class="key-led"></span><ha-icon icon="mdi:power"></ha-icon></button>
           </div>
           <div class="expand-panel" id="panel-${i}">
             <div class="panel-divider"></div>
@@ -2347,6 +2544,7 @@
             <div class="toggle-track"></div>
             <div class="toggle-thumb"></div>
           </label>
+          <button type="button" class="lt-key" id="lt-power" aria-label="Master"><span class="key-led"></span><ha-icon icon="mdi:power"></ha-icon></button>
         </div>
         <div class="separator"></div>
         <div class="lights-list" id="lights-list">${rowsHTML}</div>
@@ -2363,7 +2561,45 @@
     _supportsCT(attrs) {
       const modes = attrs.supported_color_modes || [];
       if (modes.includes('color_temp')) return true;
-      return ((attrs.supported_features || 0) & 2) !== 0 && attrs.min_mireds != null;
+      return this._lightKRange(attrs) != null && ((attrs.supported_features || 0) & 2) !== 0;
+    }
+
+    // Kelvin range (modern attributes, mireds fallback for older integrations)
+    _lightKRange(attrs) {
+      const minK = attrs.min_color_temp_kelvin ?? (attrs.max_mireds ? Math.round(1000000 / attrs.max_mireds) : null);
+      const maxK = attrs.max_color_temp_kelvin ?? (attrs.min_mireds ? Math.round(1000000 / attrs.min_mireds) : null);
+      return (minK != null && maxK != null && maxK > minK) ? { minK, maxK } : null;
+    }
+
+    _lightKelvin(attrs) {
+      if (attrs.color_temp_kelvin != null) return Math.round(attrs.color_temp_kelvin);
+      if (attrs.color_temp) return Math.round(1000000 / attrs.color_temp);
+      return null;
+    }
+
+    _isVertical() {
+      return this._card?.classList.contains('faders-vertical') ?? false;
+    }
+
+    // Positions a fill + thumb pair along the active axis
+    _placeSlider(fill, thumb, pct) {
+      const v = this._isVertical();
+      if (fill) {
+        fill.style.width  = v ? '' : `${pct}%`;
+        fill.style.height = v ? `${pct}%` : '';
+      }
+      if (thumb) {
+        thumb.style.left   = v ? '' : `${pct}%`;
+        thumb.style.bottom = v ? `${pct}%` : '';
+      }
+    }
+
+    _pctFromPoint(el, clientX, clientY) {
+      const r = el.getBoundingClientRect();
+      const raw = this._isVertical()
+        ? ((r.bottom - clientY) / r.height) * 100
+        : ((clientX - r.left) / r.width) * 100;
+      return Math.max(0, Math.min(100, raw));
     }
 
     _updateExpandState() {
@@ -2387,7 +2623,8 @@
         else if (isOn) {
           const parts = [];
           if (attrs.brightness != null) parts.push(`${Math.round(attrs.brightness / 2.55)}%`);
-          if (attrs.color_temp != null) parts.push(`${Math.round(1000000 / attrs.color_temp)}K`);
+          const kNow = this._lightKelvin(attrs);
+          if (kNow != null) parts.push(`${kNow}K`);
           stateText = parts.length ? parts.join(' · ') : 'On';
         }
 
@@ -2404,6 +2641,7 @@
         const stateEl = this._q(`#state-${i}`); if (stateEl) stateEl.textContent = stateText;
         if (toggle) toggle.classList.toggle('active', isOn);
         if (input)  input.checked = isOn;
+        this._q(`#rkey-${i}`)?.classList.toggle('on', isOn && !isUnavail);
 
         if (offHint && sliders) {
           offHint.style.display = isOn ? 'none' : 'block';
@@ -2413,27 +2651,22 @@
         const isDraggingBri = this._dragging?.idx === i && this._dragging?.type === 'brightness';
         if (isOn && !isDraggingBri) {
           const briPct = attrs.brightness != null ? Math.round(attrs.brightness / 2.55) : 100;
-          const fill   = this._q(`#bri-fill-${i}`);
-          const thumb  = this._q(`#bri-thumb-${i}`);
-          const val    = this._q(`#bri-val-${i}`);
-          if (fill)  fill.style.width = `${briPct}%`;
-          if (thumb) thumb.style.left  = `${briPct}%`;
-          if (val)   val.textContent  = `${briPct}%`;
+          this._placeSlider(this._q(`#bri-fill-${i}`), this._q(`#bri-thumb-${i}`), briPct);
+          const val = this._q(`#bri-val-${i}`);
+          if (val) val.textContent = `${briPct}%`;
         }
 
         const hasCT = this._supportsCT(attrs);
         if (ctRow) ctRow.style.display = hasCT ? 'flex' : 'none';
 
         const isDraggingCT = this._dragging?.idx === i && this._dragging?.type === 'colortemp';
-        if (isOn && hasCT && !isDraggingCT && attrs.color_temp != null) {
-          const minM    = attrs.min_mireds || 153;
-          const maxM    = attrs.max_mireds || 500;
-          const ctPct   = ((maxM - attrs.color_temp) / (maxM - minM)) * 100;
-          const clamped = this._clamp(ctPct, 0, 100);
-          const thumb   = this._q(`#ct-thumb-${i}`);
-          const val     = this._q(`#ct-val-${i}`);
-          if (thumb) thumb.style.left = `${clamped}%`;
-          if (val)   val.textContent  = `${Math.round(1000000 / attrs.color_temp)}K`;
+        const kRange = this._lightKRange(attrs);
+        const kNow   = this._lightKelvin(attrs);
+        if (isOn && hasCT && !isDraggingCT && kRange && kNow != null) {
+          const clamped = this._clamp(((kNow - kRange.minK) / (kRange.maxK - kRange.minK)) * 100, 0, 100);
+          this._placeSlider(null, this._q(`#ct-thumb-${i}`), clamped);
+          const val = this._q(`#ct-val-${i}`);
+          if (val) val.textContent = `${kNow}K`;
         }
       });
 
@@ -2444,10 +2677,19 @@
       this._q('#master-toggle')?.classList.toggle('active', onCount > 0);
       const masterInput = this._q('#master-input');
       if (masterInput) masterInput.checked = onCount > 0;
+      this._q('#lt-power')?.classList.toggle('on', onCount > 0);
     }
 
     _bindExpandEvents() {
-      this._q('#master-toggle')?.addEventListener('click', () => {
+      const masterAction = () => {
+        if (!this._hass) return;
+        const anyOn  = this._entities.some(cfg => this._hass.states[cfg.entity]?.state === 'on');
+        const action = anyOn ? 'turn_off' : 'turn_on';
+        this._entities.forEach(cfg => this._hass.callService('light', action, { entity_id: cfg.entity }));
+      };
+      this._q('#lt-power')?.addEventListener('click', masterAction);
+      this._q('#master-toggle')?.addEventListener('click', (e) => {
+        e.preventDefault();
         if (!this._hass) return;
         const anyOn  = this._entities.some(cfg => this._hass.states[cfg.entity]?.state === 'on');
         const action = anyOn ? 'turn_off' : 'turn_on';
@@ -2455,8 +2697,15 @@
       });
 
       this._entities.forEach((cfg, i) => {
+        this._q(`#rkey-${i}`)?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const st = this._hass?.states[cfg.entity];
+          if (!st || st.state === 'unavailable') return;
+          this._hass.callService('light', st.state === 'on' ? 'turn_off' : 'turn_on', { entity_id: cfg.entity });
+        });
         this._q(`#toggle-${i}`)?.addEventListener('click', (e) => {
           e.stopPropagation();
+          e.preventDefault();
           if (!this._hass) return;
           const stateObj = this._hass.states[cfg.entity];
           if (!stateObj || stateObj.state === 'unavailable') return;
@@ -2464,7 +2713,7 @@
         });
 
         this._q(`#row-${i}`)?.addEventListener('click', (e) => {
-          if (e.target.closest('.row-toggle')) return;
+          if (e.target.closest('.row-toggle') || e.target.closest('.row-key')) return;
           this._toggleExpandItem(i);
         });
 
@@ -2512,30 +2761,21 @@
     _processInlineSliderMove(e) {
       if (!this._dragging) return;
       const { idx, type, wrap } = this._dragging;
-      const rect = wrap.getBoundingClientRect();
-      const pct  = this._clamp(((e.clientX - rect.left) / rect.width) * 100, 0, 100);
+      const pct = this._pctFromPoint(wrap, e.clientX, e.clientY);
 
       if (type === 'brightness') {
-        const fill  = this._q(`#bri-fill-${idx}`);
-        const thumb = this._q(`#bri-thumb-${idx}`);
-        const val   = this._q(`#bri-val-${idx}`);
-        const disp  = Math.max(1, Math.round(pct));
-        if (fill)  fill.style.width = `${pct}%`;
-        if (thumb) thumb.style.left  = `${pct}%`;
-        if (val)   val.textContent  = `${disp}%`;
+        this._placeSlider(this._q(`#bri-fill-${idx}`), this._q(`#bri-thumb-${idx}`), pct);
+        const val = this._q(`#bri-val-${idx}`);
+        if (val) val.textContent = `${Math.max(1, Math.round(pct))}%`;
         this._dragging.value = Math.max(1, Math.round((pct / 100) * 255));
       } else {
         const stateObj = this._hass?.states[this._entities[idx]?.entity];
-        const attrs    = stateObj?.attributes || {};
-        const minM     = attrs.min_mireds || 153;
-        const maxM     = attrs.max_mireds || 500;
-        const mireds   = Math.round(maxM - (pct / 100) * (maxM - minM));
-        const kelvin   = Math.round(1000000 / mireds);
-        const thumb    = this._q(`#ct-thumb-${idx}`);
-        const val      = this._q(`#ct-val-${idx}`);
-        if (thumb) thumb.style.left = `${pct}%`;
-        if (val)   val.textContent  = `${kelvin}K`;
-        this._dragging.value = mireds;
+        const range    = this._lightKRange(stateObj?.attributes || {}) || { minK: 2700, maxK: 6500 };
+        const kelvin   = Math.round(range.minK + (pct / 100) * (range.maxK - range.minK));
+        this._placeSlider(null, this._q(`#ct-thumb-${idx}`), pct);
+        const val = this._q(`#ct-val-${idx}`);
+        if (val) val.textContent = `${kelvin}K`;
+        this._dragging.value = kelvin;
       }
     }
 
@@ -2546,7 +2786,7 @@
       if (!entityId || value == null) return;
       const params = { entity_id: entityId };
       if (type === 'brightness') params.brightness = value;
-      else                       params.color_temp  = value;
+      else                       params.color_temp_kelvin = value;
       this._hass.callService('light', 'turn_on', params);
     }
 
@@ -4562,13 +4802,10 @@
     _bindHuePicker() {
       const track = this._q('#hue-track');
       if (!track) return;
-      const getHue = (clientX) => {
-        const rect = track.getBoundingClientRect();
-        return Math.max(0, Math.min(360, ((clientX - rect.left) / rect.width) * 360));
-      };
       const onMove = (e) => {
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const hue = getHue(clientX);
+        if (e.cancelable && e.type === 'touchmove') e.preventDefault();
+        const t = e.touches?.[0] || e;
+        const hue = (this._pctFromPoint(track, t.clientX, t.clientY) / 100) * 360;
         this._isDraggingHue = true;
         this._pendingHue    = hue;
         this._setHueThumb(hue);
@@ -4592,7 +4829,7 @@
       });
       track.addEventListener('touchstart', (e) => {
         onMove(e);
-        document.addEventListener('touchmove', onMove, { passive: true });
+        document.addEventListener('touchmove', onMove, { passive: false });
         document.addEventListener('touchend',  onEnd);
       }, { passive: true });
     }
@@ -4601,29 +4838,28 @@
       const pct   = (hue / 360) * 100;
       const thumb = this._q('#hue-thumb');
       if (!thumb) return;
-      thumb.style.left       = `${pct}%`;
-      thumb.style.background = `hsl(${Math.round(hue)}, 100%, 50%)`;
+      this._placeSlider(null, thumb, pct);
+      thumb.style.setProperty('--hue-color', `hsl(${Math.round(hue)}, 100%, 50%)`);
       this._q('#hue-value').textContent = `${Math.round(hue)}°`;
     }
 
     _bindSlider(selector, onMove, onEnd) {
       const wrapper = this._q(selector);
       if (!wrapper) return;
-      const getPct = (clientX) => {
-        const rect = wrapper.getBoundingClientRect();
-        return Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+      const pt = (e) => {
+        const t = e.touches?.[0] || e.changedTouches?.[0] || e;
+        return [t.clientX, t.clientY];
       };
       const moveHandler = (e) => {
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const pct = getPct(clientX);
+        if (e.cancelable && e.type === 'touchmove') e.preventDefault();
+        const pct = this._pctFromPoint(wrapper, ...pt(e));
         this._setSliderPct(selector + ' .slider-fill', selector + ' .slider-thumb', pct);
         wrapper.classList.add('dragging');
         onMove(pct);
       };
       const endHandler = (e) => {
         wrapper.classList.remove('dragging');
-        const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
-        onEnd(getPct(clientX));
+        onEnd(this._pctFromPoint(wrapper, ...pt(e)));
         document.removeEventListener('mousemove', moveHandler);
         document.removeEventListener('mouseup',   endHandler);
         document.removeEventListener('touchmove', moveHandler);
@@ -4636,7 +4872,7 @@
       });
       wrapper.addEventListener('touchstart', (e) => {
         moveHandler(e);
-        document.addEventListener('touchmove', moveHandler, { passive: true });
+        document.addEventListener('touchmove', moveHandler, { passive: false });
         document.addEventListener('touchend',  endHandler);
       }, { passive: true });
     }
@@ -4644,8 +4880,7 @@
     _setSliderPct(fillSel, thumbSel, pct) {
       const fill  = typeof fillSel  === 'string' ? this._q(fillSel)  : fillSel;
       const thumb = typeof thumbSel === 'string' ? this._q(thumbSel) : thumbSel;
-      if (fill)  fill.style.width = `${pct}%`;
-      if (thumb) thumb.style.left = `${pct}%`;
+      this._placeSlider(fill, thumb, pct);
     }
 
     _q(selector) { return this._card?.querySelector(selector) ?? null; }
@@ -4898,7 +5133,7 @@
     }
 
     _getActiveMode() {
-      const resolved = resolveModeFromType(this._config.card_type);
+      const resolved = resolveMode(this._config);
       if (resolved) return resolved;
       if (Array.isArray(this._config.entities) && this._config.entities.length > 0 && !this._config.entity) {
         return 'list';
@@ -4950,6 +5185,7 @@
         ...config,
       };
       this._config.card_style = this._config.card_style || this._config.climate_style || 'normal';
+      if (!this._config.slider_orientation) this._config.slider_orientation = 'horizontal';
       if (!this._rendered) this._buildDOM();
       this._syncUI();
     }
@@ -5012,6 +5248,14 @@
             <ha-icon class="chevron" icon="mdi:chevron-down"></ha-icon>
           </div>
           <div class="section-body">
+            <div id="row-light-layout" style="display:none">
+              <div class="field-label">Layout Luci (light_layout)</div>
+              <div class="theme-pills" style="grid-template-columns:repeat(3,1fr)">
+                <button type="button" class="theme-pill layout-pill" data-layout="single"><ha-icon icon="mdi:lightbulb-on" style="--mdc-icon-size:16px"></ha-icon><span>Singola</span></button>
+                <button type="button" class="theme-pill layout-pill" data-layout="list"><ha-icon icon="mdi:format-list-bulleted" style="--mdc-icon-size:16px"></ha-icon><span>Lista</span></button>
+                <button type="button" class="theme-pill layout-pill" data-layout="expand"><ha-icon icon="mdi:tune-vertical" style="--mdc-icon-size:16px"></ha-icon><span>Espandibile</span></button>
+              </div>
+            </div>
             <!-- Blocco Single -->
             <div id="pane-single">
               <ha-form id="ha-single-form"></ha-form>
@@ -5154,6 +5398,13 @@
             <ha-icon class="chevron" icon="mdi:chevron-down"></ha-icon>
           </div>
           <div class="section-body">
+            <div id="row-light-orient" style="display:none">
+              <div class="field-label">Orientamento Slider (slider_orientation)</div>
+              <div class="theme-pills" style="grid-template-columns:repeat(2,1fr)">
+                <button type="button" class="theme-pill orient-pill" data-orient="horizontal"><ha-icon icon="mdi:arrow-left-right" style="--mdc-icon-size:16px"></ha-icon><span>Orizzontale</span></button>
+                <button type="button" class="theme-pill orient-pill" data-orient="vertical"><ha-icon icon="mdi:arrow-up-down" style="--mdc-icon-size:16px"></ha-icon><span>Verticale (Fader)</span></button>
+              </div>
+            </div>
             <div id="controls-single-only">
               <div class="toggle-row">
                 <div class="toggle-info">
@@ -5458,71 +5709,105 @@
       this._bindEditorEvents();
     }
 
+    _applyModeSwitch(targetMode, patch) {
+      const climateIds = () => this._hass
+        ? Object.keys(this._hass.states).filter(k => k.startsWith('climate.'))
+        : [];
+
+      if (targetMode === 'media') {
+        const cur = this._config.entity || '';
+        if (!cur.startsWith('media_player.') && this._hass) {
+          const pick = Object.keys(this._hass.states).find(k => k.startsWith('media_player.'));
+          if (pick) patch.entity = pick;
+        }
+      } else if (targetMode === 'climate') {
+        const cur = this._config.entity || '';
+        if (!cur.startsWith('climate.')) {
+          const fromList = this._getNormalizedEntities().find(e => e.entity.startsWith('climate.'));
+          const pick = fromList?.entity || climateIds()[0];
+          if (pick) patch.entity = pick;
+        }
+      } else if (targetMode === 'climate-compact') {
+        const list = this._getNormalizedEntities().filter(e => e.entity.startsWith('climate.'));
+        if (list.length) {
+          patch.entities = list;
+        } else if ((this._config.entity || '').startsWith('climate.')) {
+          patch.entities = [this._config.entity];
+        } else {
+          const picks = climateIds().slice(0, 3);
+          if (picks.length) patch.entities = picks;
+        }
+      } else if (targetMode === 'single' || targetMode === 'button') {
+        const curEnt   = this._config.entity || '';
+        const needsNew = !curEnt || (targetMode === 'single' && !curEnt.startsWith('light.'));
+        if (needsNew) {
+          const list = this._getNormalizedEntities().filter(e => targetMode === 'button' || e.entity.startsWith('light.'));
+          if (list.length > 0) {
+            patch.entity = list[0].entity;
+          } else if (this._hass) {
+            const first = Object.keys(this._hass.states).find(k =>
+              targetMode === 'button'
+                ? (k.startsWith('light.') || k.startsWith('switch.') || k.startsWith('scene.') || k.startsWith('script.'))
+                : k.startsWith('light.')
+            );
+            if (first) patch.entity = first;
+          }
+        }
+      } else if (targetMode === 'list' || targetMode === 'expand') {
+        const all    = this._getNormalizedEntities();
+        const lights = all.filter(e => e.entity.startsWith('light.'));
+        if (lights.length) {
+          if (lights.length !== all.length) patch.entities = lights;
+        } else if ((this._config.entity || '').startsWith('light.')) {
+          patch.entities = [this._config.entity];
+        } else if (this._hass) {
+          const picks = Object.keys(this._hass.states).filter(k => k.startsWith('light.')).slice(0, 3);
+          if (picks.length) patch.entities = picks;
+        }
+      } else {
+        const list = this._getNormalizedEntities();
+        if (list.length === 0) {
+          if (this._config.entity) {
+            patch.entities = [this._config.entity];
+          } else if (this._hass) {
+            const prefix = (targetMode === 'chart' || targetMode === 'history') ? 'sensor.' : 'light.';
+            let picks = Object.keys(this._hass.states).filter(k => k.startsWith(prefix)).slice(0, 2);
+            if (!picks.length) picks = Object.keys(this._hass.states).filter(k => k.startsWith('light.')).slice(0, 2);
+            if (picks.length) patch.entities = picks;
+          }
+        }
+      }
+      this._updateConfig(patch);
+    }
+
     _bindEditorEvents() {
       const shadow = this.shadowRoot;
 
       // Mode switching with smart entity migration
       shadow.querySelectorAll('.type-card-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          const targetMode = btn.dataset.mode;
-          const targetType = btn.dataset.type || modeToCanonicalType(targetMode);
-          const patch = { card_type: targetType };
-          const climateIds = () => this._hass
-            ? Object.keys(this._hass.states).filter(k => k.startsWith('climate.'))
-            : [];
-
-          if (targetMode === 'media') {
-            const cur = this._config.entity || '';
-            if (!cur.startsWith('media_player.') && this._hass) {
-              const pick = Object.keys(this._hass.states).find(k => k.startsWith('media_player.'));
-              if (pick) patch.entity = pick;
-            }
-          } else if (targetMode === 'climate') {
-            const cur = this._config.entity || '';
-            if (!cur.startsWith('climate.')) {
-              const fromList = this._getNormalizedEntities().find(e => e.entity.startsWith('climate.'));
-              const pick = fromList?.entity || climateIds()[0];
-              if (pick) patch.entity = pick;
-            }
-          } else if (targetMode === 'climate-compact') {
-            const list = this._getNormalizedEntities().filter(e => e.entity.startsWith('climate.'));
-            if (list.length) {
-              patch.entities = list;
-            } else if ((this._config.entity || '').startsWith('climate.')) {
-              patch.entities = [this._config.entity];
-            } else {
-              const picks = climateIds().slice(0, 3);
-              if (picks.length) patch.entities = picks;
-            }
-          } else if (targetMode === 'single' || targetMode === 'button') {
-            if (!this._config.entity) {
-              const list = this._getNormalizedEntities();
-              if (list.length > 0) {
-                patch.entity = list[0].entity;
-              } else if (this._hass) {
-                const first = Object.keys(this._hass.states).find(k =>
-                  targetMode === 'button'
-                    ? (k.startsWith('light.') || k.startsWith('switch.') || k.startsWith('scene.') || k.startsWith('script.'))
-                    : k.startsWith('light.')
-                );
-                if (first) patch.entity = first;
-              }
-            }
-          } else {
-            const list = this._getNormalizedEntities();
-            if (list.length === 0) {
-              if (this._config.entity) {
-                patch.entities = [this._config.entity];
-              } else if (this._hass) {
-                const prefix = (targetMode === 'chart' || targetMode === 'history') ? 'sensor.' : 'light.';
-                let picks = Object.keys(this._hass.states).filter(k => k.startsWith(prefix)).slice(0, 2);
-                if (!picks.length) picks = Object.keys(this._hass.states).filter(k => k.startsWith('light.')).slice(0, 2);
-                if (picks.length) patch.entities = picks;
-              }
-            }
+          let targetMode = btn.dataset.mode;
+          const patch = { card_type: btn.dataset.type || modeToCanonicalType(targetMode) };
+          if (btn.dataset.type === 'light') {
+            const cur = this._getActiveMode();
+            targetMode = LIGHT_MODES.includes(cur) ? cur
+              : (['list', 'expand'].includes(this._config.light_layout) ? this._config.light_layout : 'single');
+            patch.light_layout = targetMode;
           }
-          this._updateConfig(patch);
+          this._applyModeSwitch(targetMode, patch);
         });
+      });
+
+      // Light layout (single / list / expand)
+      shadow.querySelectorAll('.layout-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this._applyModeSwitch(btn.dataset.layout, { card_type: 'light', light_layout: btn.dataset.layout });
+        });
+      });
+
+      // Slider orientation (horizontal / vertical)
+      shadow.querySelectorAll('.orient-pill').forEach(btn => {
+        btn.addEventListener('click', () => this._updateConfig({ slider_orientation: btn.dataset.orient }));
       });
 
       // Accordion headers
@@ -5933,7 +6218,7 @@
 
       // Sync Card Type Buttons
       shadow.querySelectorAll('.type-card-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.mode === mode);
+        btn.classList.toggle('active', LIGHT_MODES.includes(mode) ? btn.dataset.type === 'light' : btn.dataset.mode === mode);
       });
 
       // Toggle Single vs Multi vs Graph vs Button panes
@@ -5970,10 +6255,10 @@
       }
       if (secEntityTitle) {
         const modeLabels = {
-          single:  '1. Entità & Identità (Luce Singola)',
+          single:  '1. Entità & Identità (Light · Singola)',
           button:  '1. Entità & Etichetta Tasto (Button Pad)',
-          list:    '1. Gruppo & Lista Luci (Lights)',
-          expand:  '1. Gruppo & Lista Luci (Lights Expand)',
+          list:    '1. Gruppo & Lista Luci (Light · Lista)',
+          expand:  '1. Gruppo & Lista Luci (Light · Espandibile)',
           chart:   '1. Titolo & Entità del Grafico (Chart)',
           history: '1. Titolo & Entità dello Storico (History)',
           climate: '1. Termostato & Identità (Climate)',
@@ -6030,9 +6315,19 @@
 
       if (!usesEntity) this._renderEntityList();
 
+      // Sync Light layout & orientation
+      const isLightFamily = LIGHT_MODES.includes(mode);
+      const rowLayout = shadow.querySelector('#row-light-layout');
+      if (rowLayout) rowLayout.style.display = isLightFamily ? 'block' : 'none';
+      shadow.querySelectorAll('.layout-pill').forEach(btn => btn.classList.toggle('active', btn.dataset.layout === mode));
+      const rowOrient = shadow.querySelector('#row-light-orient');
+      if (rowOrient) rowOrient.style.display = (mode === 'single' || mode === 'expand') ? 'block' : 'none';
+      const curOrient = c.slider_orientation === 'vertical' ? 'vertical' : 'horizontal';
+      shadow.querySelectorAll('.orient-pill').forEach(btn => btn.classList.toggle('active', btn.dataset.orient === curOrient));
+
       // Sync Climate Controls
       const rowClimStyle = shadow.querySelector('#row-clim-style');
-      if (rowClimStyle) rowClimStyle.style.display = (isAnyClimate || isMedia) ? 'block' : 'none';
+      if (rowClimStyle) rowClimStyle.style.display = (isAnyClimate || isMedia || isLightFamily) ? 'block' : 'none';
       const curCStyle = (c.card_style || c.climate_style) === 'console' ? 'console' : 'normal';
       shadow.querySelectorAll('.clim-style-pill').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.cstyle === curCStyle);
@@ -6150,6 +6445,7 @@
       if (!next.hold_service) delete next.hold_service;
       if (next.temp_step == null) delete next.temp_step;
       if (next.card_style) delete next.climate_style;
+      if (!next.light_layout) delete next.light_layout;
       this._config = next;
       this._syncUI();
       this.dispatchEvent(new CustomEvent('config-changed', {
@@ -6190,7 +6486,7 @@
   window.customCards.push({
     type:        'wesmart-card',
     name:        'WeSmart Card (All-in-One)',
-    description: 'Modular All-in-One Suite with Visual Editor (Light, Lights, Button Pad, Chart, History, Climate, Media Player & more).',
+    description: 'Modular All-in-One Suite with Visual Editor (Light, Button Pad, Chart, History, Climate, Media Player & more).',
     preview:     true,
   });
 
