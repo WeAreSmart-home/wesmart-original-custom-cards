@@ -10,14 +10,16 @@
  *   - 'button'                         : Tactile mixer button pad (1x1 / 2x2 / full) with corner LED
  *   - 'climate'         (alias 'thermostat')   : Single thermostat with target stepper, heat_cool range, HVAC / fan / preset pills
  *   - 'climate-compact' (alias 'climate-list') : Multi-zone compact climate list with inline target steppers
+ *   - 'media-player'    (alias 'media')        : Media player with artwork, seekable progress, transport, volume & source
+ * Card style (card_style: normal | console) for climate, climate-compact and media-player.
  * Infinite Color Engine: full palette derived from a single base color (#D97757 default).
- * Version: 1.5.1-exp
+ * Version: 1.6.0-exp
  */
 
 (() => {
   'use strict';
 
-  const CARD_VERSION = '1.5.1-exp';
+  const CARD_VERSION = '1.6.0-exp';
 
   const HOURS_OPTIONS = [1, 6, 24, 168];
   const HOURS_LABELS  = { 1: '1h', 6: '6h', 24: '24h', 168: '7d' };
@@ -47,6 +49,7 @@
     { id: 'button',        mode: 'button',  category: 'Controls', icon: 'mdi:gesture-tap-button',   name: 'Button Pad',    sub: 'Tasto Mixer 1x1 / 2x2 · LED' },
     { id: 'climate',         mode: 'climate',         category: 'Climate', icon: 'mdi:thermostat',     name: 'Climate',         sub: 'Termostato · Modalità & Fan' },
     { id: 'climate-compact', mode: 'climate-compact', category: 'Climate', icon: 'mdi:home-thermometer-outline', name: 'Climate Compact', sub: 'Multi-zona · Step rapidi' },
+    { id: 'media-player',    mode: 'media',           category: 'Media',   icon: 'mdi:play-box-multiple-outline', name: 'Media Player',    sub: 'Copertina · Controlli' },
     { id: 'chart',         mode: 'chart',   category: 'Graphs',   icon: 'mdi:chart-areaspline',     name: 'Chart',         sub: 'Grafico Zoom & Tooltip' },
     { id: 'history',       mode: 'history', category: 'Graphs',   icon: 'mdi:chart-timeline',       name: 'History',       sub: 'Storico per ogni riga' },
   ];
@@ -62,6 +65,7 @@
     if (t === 'history') return 'history';
     if (t === 'climate' || t === 'thermostat') return 'climate';
     if (t === 'climate-compact' || t === 'climate_compact' || t === 'climate-list') return 'climate-compact';
+    if (t === 'media-player' || t === 'media_player' || t === 'media') return 'media';
     return null;
   }
 
@@ -73,6 +77,7 @@
     if (mode === 'history') return 'history';
     if (mode === 'climate') return 'climate';
     if (mode === 'climate-compact') return 'climate-compact';
+    if (mode === 'media') return 'media-player';
     return 'light';
   }
 
@@ -97,6 +102,37 @@
     idle:        { icon: 'mdi:thermostat',        label: 'Idle'       },
     off:         { icon: 'mdi:thermostat-off',    label: 'Off'        },
   };
+
+  // ─── Media Player supported_features bitmask ─────────────────────────────────
+  const MP_FEAT = {
+    PAUSE: 1, SEEK: 2, VOLUME_SET: 4, VOLUME_MUTE: 8, PREVIOUS: 16, NEXT: 32,
+    TURN_ON: 128, TURN_OFF: 256, VOLUME_STEP: 1024, SELECT_SOURCE: 2048, STOP: 4096,
+    PLAY: 16384, SHUFFLE: 32768, REPEAT: 262144,
+  };
+  const MP_SEGS_PROGRESS = 32;
+  const MP_SEGS_VOLUME   = 20;
+  const MP_STATE_LABELS  = {
+    playing: 'Playing', paused: 'Paused', idle: 'Idle', off: 'Off', on: 'On',
+    buffering: 'Buffering', standby: 'Standby', unavailable: 'Unavailable',
+  };
+
+  function mpSupports(stateObj, feature) {
+    return ((Number(stateObj?.attributes?.supported_features) || 0) & feature) !== 0;
+  }
+
+  function mpFmtTime(sec) {
+    if (sec == null || !Number.isFinite(Number(sec)) || sec < 0) return '0:00';
+    sec = Math.floor(sec);
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  function mpPosition(attrs, state) {
+    const base = Number(attrs.media_position) || 0;
+    if (state !== 'playing' || !attrs.media_position_updated_at) return base;
+    const elapsed = (Date.now() - new Date(attrs.media_position_updated_at).getTime()) / 1000;
+    return base + Math.max(0, elapsed);
+  }
 
   const PRESET_COLORS = [
     { hex: '#D97757', name: 'WeSmart Orange (Default)' },
@@ -1272,6 +1308,203 @@
   .card.mode-climate-compact.style-console .cc-target { color: var(--accent); text-shadow: 0 0 8px var(--accent-glow); }
   .card.mode-climate-compact.style-console .cc-row.cooling .cc-target { color: var(--cool); text-shadow: 0 0 8px var(--cool-glow); }
   .card.mode-climate-compact.style-console .cc-current { color: hsla(0, 0%, 100%, 0.6); }
+
+  /* ── 10. Media Player Mode (mode-media) ── */
+  .card.mode-media { padding: 18px 18px 14px; }
+  .mp-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; }
+  @keyframes mp-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .card.mode-media.mp-playing .mp-dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: mp-blink 2s ease-in-out infinite; }
+  .card.mode-media.mp-on .header-icon-wrap { background: var(--accent-soft); border-color: var(--accent-border); }
+  .card.mode-media.mp-on .header-icon-wrap ha-icon { color: var(--accent); }
+  .mp-power {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    transition: var(--transition); -webkit-tap-highlight-color: transparent;
+  }
+  .mp-power ha-icon { --mdc-icon-size: 17px; }
+  .mp-power.on { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+  .mp-power.hidden { display: none; }
+
+  .mp-screen { position: relative; height: 116px; margin: 0 -18px; overflow: hidden; }
+  .mp-art-bg {
+    position: absolute; inset: 0; background-size: cover; background-position: center;
+    filter: blur(24px) brightness(0.45) saturate(1.4); transform: scale(1.2);
+    opacity: 0; transition: opacity 0.5s ease;
+  }
+  .mp-art-bg.has-art { opacity: 1; }
+  .mp-art-overlay { position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 0%, var(--bg) 100%); opacity: 0.8; }
+  .mp-screen-content { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; height: 100%; padding: 12px 18px; }
+  .mp-thumb {
+    width: 84px; height: 84px; border-radius: 12px; overflow: hidden; flex-shrink: 0;
+    background: var(--surface); border: 1px solid var(--border); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    display: flex; align-items: center; justify-content: center; color: var(--text-dim);
+  }
+  .mp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mp-thumb ha-icon { --mdc-icon-size: 34px; }
+  .mp-track { flex: 1; min-width: 0; }
+  .mp-track-title, .mp-track-artist, .mp-track-album { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mp-track-title { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; line-height: 1.25; }
+  .mp-track-artist { font-size: 13px; font-weight: 500; color: var(--text-muted); margin-top: 4px; }
+  .mp-track-album { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .mp-lcd-row { display: none; }
+
+  .mp-progress { display: flex; align-items: center; gap: 10px; margin: 12px 0 10px; }
+  .mp-time { font-size: 11px; color: var(--text-dim); width: 38px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .mp-time.end { text-align: right; }
+  .mp-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--track-off); position: relative; cursor: pointer; touch-action: none; }
+  .mp-bar.no-seek { cursor: default; }
+  .mp-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--accent); pointer-events: none; }
+  .mp-fill::after {
+    content: ''; position: absolute; right: -6px; top: 50%; transform: translateY(-50%);
+    width: 12px; height: 12px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 8px var(--accent-glow); opacity: 0; transition: opacity 0.15s ease;
+  }
+  .mp-bar:not(.no-seek):hover .mp-fill::after, .mp-bar.dragging .mp-fill::after, #mp-vol .mp-fill::after { opacity: 1; }
+  .mp-segs { display: none; }
+
+  .mp-buttons { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 10px; }
+  .mp-btn {
+    position: relative; width: 42px; height: 42px; border-radius: 50%; border: none;
+    background: transparent; color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.1s ease;
+    -webkit-tap-highlight-color: transparent; flex-shrink: 0;
+  }
+  .mp-btn ha-icon { --mdc-icon-size: 22px; pointer-events: none; }
+  .mp-btn:hover { background: var(--surface); color: var(--text); }
+  .mp-btn:active { transform: scale(0.92); }
+  .mp-btn.active { color: var(--accent); }
+  .mp-btn.disabled { opacity: 0.25; pointer-events: none; }
+  .mp-btn.hidden { display: none; }
+  .mp-btn.mp-small { width: 32px; height: 32px; }
+  .mp-btn.mp-small ha-icon { --mdc-icon-size: 18px; }
+  .mp-play { width: 54px; height: 54px; background: var(--accent); color: #fff; box-shadow: 0 0 20px var(--accent-glow); }
+  .mp-play ha-icon { --mdc-icon-size: 26px; }
+  .mp-play:hover { background: var(--accent); color: #fff; filter: brightness(1.08); }
+  .mp-play.paused, .mp-play.off { background: var(--surface); border: 1px solid var(--border); color: var(--accent); box-shadow: none; }
+  .mp-play.off { color: var(--text-muted); }
+
+  .mp-volume { display: flex; align-items: center; gap: 10px; }
+  .mp-vol-step { display: none; }
+  .mp-vol-pct { font-size: 11px; color: var(--text-dim); min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .mp-source { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .mp-source-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; flex-shrink: 0; }
+  .mp-source select {
+    flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-family: inherit; font-size: 12px; padding: 6px 8px; outline: none; cursor: pointer;
+  }
+  .card.mode-media.mp-off .mp-progress,
+  .card.mode-media.mp-off .mp-volume { opacity: 0.35; pointer-events: none; }
+  .card.mode-media.mp-off:not(.style-console) .mp-volume { display: none !important; }
+  :host(.is-light) .mp-art-bg.has-art { opacity: 0.5; filter: blur(26px) saturate(1.5) brightness(1.15); }
+  :host(.is-light) .mp-art-overlay { opacity: 0.9; }
+  .card.mode-media.style-console.mp-off .mp-track-title,
+  .card.mode-media.style-console.mp-off .mp-track-artist,
+  .card.mode-media.style-console.mp-off .mp-lcd-row,
+  .card.mode-media.style-console.mp-off .mp-thumb ha-icon { color: hsla(0, 0%, 100%, 0.28); text-shadow: none; }
+
+  /* ── 11. Media Player Console Style (hi-fi deck) ── */
+  .card.mode-media.style-console .mp-power,
+  .card.mode-media.style-console .mp-btn,
+  .card.mode-media.style-console .mp-vol-step {
+    position: relative;
+    background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    color: var(--text-muted);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.16),
+      inset 0 -3px 0 rgba(0, 0, 0, 0.45),
+      0 3px 8px rgba(0, 0, 0, 0.40),
+      0 0 0 3px rgba(0, 0, 0, 0.30);
+    transition: transform 0.09s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s ease, color 0.2s ease;
+    filter: none;
+  }
+  .card.mode-media.style-console .mp-power:active,
+  .card.mode-media.style-console .mp-btn:active,
+  .card.mode-media.style-console .mp-vol-step:active,
+  .card.mode-media.style-console .mp-btn.active,
+  .card.mode-media.style-console .mp-play.playing,
+  .card.mode-media.style-console .mp-power.on {
+    transform: translateY(2px);
+    box-shadow:
+      inset 0 2px 4px rgba(0, 0, 0, 0.45),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.30),
+      0 1px 2px rgba(0, 0, 0, 0.35),
+      0 0 0 3px rgba(0, 0, 0, 0.30);
+  }
+  .card.mode-media.style-console .mp-btn:hover { color: var(--text); background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%); }
+  .card.mode-media.style-console .mp-power { width: 48px; height: 40px; border-radius: 10px; }
+  .card.mode-media.style-console .mp-power.on { color: var(--accent); --led: var(--accent); }
+  .card.mode-media.style-console .mp-power.on .key-led,
+  .card.mode-media.style-console .mp-btn.led-on .key-led {
+    background: var(--led, var(--accent));
+    box-shadow: 0 0 4px var(--led, var(--accent)), 0 0 10px var(--led, var(--accent)), inset 0 0 1.5px #fff;
+  }
+  .card.mode-media.style-console .mp-btn.mp-mute.led-on { --led: #E5484D; color: #E5484D; }
+
+  .card.mode-media.style-console .mp-screen {
+    margin: 0; height: auto; border-radius: 14px; padding: 0;
+    background: rgba(0, 0, 0, 0.5);
+    box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  .card.mode-media.style-console .mp-art-bg,
+  .card.mode-media.style-console .mp-art-overlay { display: none; }
+  .card.mode-media.style-console .mp-screen-content { padding: 12px 14px 6px; gap: 12px; }
+  .card.mode-media.style-console .mp-thumb {
+    width: 58px; height: 58px; border-radius: 8px; border-color: rgba(255, 255, 255, 0.06);
+    box-shadow: none; background: rgba(255, 255, 255, 0.03); filter: saturate(0.85) contrast(1.05);
+  }
+  .card.mode-media.style-console .mp-thumb ha-icon { --mdc-icon-size: 26px; color: var(--accent); opacity: 0.6; }
+  .card.mode-media.style-console .mp-track-title,
+  .card.mode-media.style-console .mp-track-artist,
+  .card.mode-media.style-console .mp-track-album,
+  .card.mode-media.style-console .mp-lcd-row,
+  .card.mode-media.style-console .mp-vol-pct,
+  .card.mode-media.style-console .mp-source select {
+    font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  }
+  .card.mode-media.style-console .mp-track-title {
+    font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.02em;
+    color: var(--accent); text-shadow: 0 0 8px var(--accent-glow), 0 0 18px var(--accent-glow);
+  }
+  .card.mode-media.style-console .mp-track-artist { font-size: 12px; color: var(--accent); opacity: 0.7; }
+  .card.mode-media.style-console .mp-track-album { font-size: 10.5px; color: hsla(0, 0%, 100%, 0.35); }
+  .card.mode-media.style-console .mp-lcd-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 14px 10px; font-size: 11px; letter-spacing: 0.06em;
+    color: var(--accent); text-shadow: 0 0 6px var(--accent-glow);
+  }
+  .card.mode-media.style-console .mp-lcd-row .dim { color: hsla(0, 0%, 100%, 0.35); text-shadow: none; }
+
+  .card.mode-media.style-console .mp-progress { margin: 14px 0 14px; }
+  .card.mode-media.style-console .mp-time { display: none; }
+  .card.mode-media.style-console .mp-bar {
+    height: 16px; padding: 3px; border-radius: 6px; background: rgba(0, 0, 0, 0.45);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  .card.mode-media.style-console .mp-fill { display: none; }
+  .card.mode-media.style-console .mp-segs { display: grid; gap: 3px; height: 100%; pointer-events: none; }
+  .card.mode-media.style-console .mp-segs i { border-radius: 2px; background: rgba(255, 255, 255, 0.07); transition: background 0.15s ease, box-shadow 0.15s ease; }
+  .card.mode-media.style-console .mp-segs i.on { background: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
+  .card.mode-media.style-console #mp-vol .mp-segs i.on.hot { background: #E5484D; box-shadow: 0 0 6px rgba(229, 72, 77, 0.5); }
+
+  .card.mode-media.style-console .mp-buttons { gap: 10px; margin-bottom: 16px; }
+  .card.mode-media.style-console .mp-btn { width: 50px; height: 44px; border-radius: 10px; }
+  .card.mode-media.style-console .mp-btn.mp-small { width: 38px; height: 34px; border-radius: 9px; }
+  .card.mode-media.style-console .mp-play { width: 66px; height: 50px; color: var(--accent); }
+  .card.mode-media.style-console .mp-play.off { color: var(--text-muted); }
+  .card.mode-media.style-console .mp-btn.active { color: var(--accent); }
+  .card.mode-media.style-console .mp-vol-step {
+    display: flex; align-items: center; justify-content: center; width: 38px; height: 34px;
+    border-radius: 9px; cursor: pointer; flex-shrink: 0; -webkit-tap-highlight-color: transparent;
+  }
+  .card.mode-media.style-console .mp-vol-step ha-icon { --mdc-icon-size: 16px; }
+  .card.mode-media.style-console .mp-vol-pct { color: var(--accent); text-shadow: 0 0 6px var(--accent-glow); }
+  .card.mode-media.style-console .mp-source select {
+    border: none; border-radius: 8px; background: rgba(0, 0, 0, 0.45); color: var(--accent);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
   `;
 
   // ─── Unified All-in-One Custom Element (WeSmartCard) ─────────────────────────
@@ -1368,10 +1601,17 @@
         show_preset_mode:    true,
         show_humidity:       true,
         temp_step:           null,
-        climate_style:       'normal',
+        card_style:          null,
+        show_shuffle:        true,
+        show_repeat:         true,
+        show_volume:         true,
+        show_source:         true,
+        show_artwork:        true,
         entities:            [],
         ...config,
       };
+      // card_style (generic) with backward-compatible climate_style alias
+      this._config.card_style = this._config.card_style || this._config.climate_style || 'normal';
       this._climSig = {};
       this._hours = Number(this._config.hours) || 24;
       this._aggregation = this._config.aggregation === 'avg' ? 'avg' : 'raw';
@@ -1407,6 +1647,7 @@
       if (m === 'history') return 2 + Math.ceil(this._entities.length * 1.5);
       if (m === 'climate') return 6;
       if (m === 'climate-compact') return 2 + Math.ceil(this._entities.length * 0.9);
+      if (m === 'media') return 6;
       return 1 + Math.ceil((this._entities.length * 52 + 100) / 50);
     }
 
@@ -1419,7 +1660,12 @@
       return { columns: 12, min_columns: 6 };
     }
 
+    connectedCallback() {
+      if (this._mode === 'media' && this._card) this._mpStartTimer();
+    }
+
     disconnectedCallback() {
+      this._mpStopTimer();
       Object.values(this._climPending || {}).forEach(p => p?.timer && clearTimeout(p.timer));
       if (this._mqHandler) {
         window.matchMedia('(prefers-color-scheme: light)').removeEventListener('change', this._mqHandler);
@@ -1506,6 +1752,7 @@
         : this._config.theme !== 'light';
       const baseColor = /^#[0-9A-Fa-f]{6}$/.test(this._config.color) ? this._config.color : '#D97757';
       this._palette = this._buildPalette(baseColor, isDark);
+      this.classList.toggle('is-light', !isDark);
       const p = this._palette;
       const s = this.style;
 
@@ -1633,7 +1880,9 @@
       const bgOpacity = this._clamp(Number.isFinite(rawOp) ? rawOp : 100, 0, 100);
       const hasBorder = this._config.show_border !== false && bgOpacity > 0;
       const btnSizeCls = mode === 'button' ? ` size-${this._config.button_size || '1x1'}` : '';
-      const climStyleCls = (mode === 'climate' || mode === 'climate-compact') && this._config.climate_style === 'console' ? ' style-console' : '';
+      const styledMode   = mode === 'climate' || mode === 'climate-compact' || mode === 'media';
+      const climStyleCls = styledMode && this._config.card_style === 'console' ? ' style-console' : '';
+      this._mpStopTimer();
       this._card = document.createElement('div');
       this._card.className = `card mode-${mode}${btnSizeCls}${climStyleCls}${bgOpacity <= 0 ? ' no-bg' : ''}${!hasBorder ? ' no-border' : ''}`;
 
@@ -1669,6 +1918,11 @@
         this._card.innerHTML = this._getClimateCompactHTML();
         shadow.appendChild(this._card);
         this._bindClimateCompactEvents();
+      } else if (mode === 'media') {
+        this._card.innerHTML = this._getMediaHTML();
+        shadow.appendChild(this._card);
+        this._bindMediaEvents();
+        if (this.isConnected) this._mpStartTimer();
       }
 
       this._updateState();
@@ -3869,6 +4123,426 @@
       });
     }
 
+    // ── 9. MEDIA PLAYER MODE HTML & LOGIC ──────────────────────────────────────
+
+    _mpStartTimer() {
+      this._mpStopTimer();
+      this._mpTimer = setInterval(() => {
+        const st = this._hass?.states?.[this._config.entity];
+        if (st && st.state === 'playing' && !this._mpSeekDrag) this._mpRenderProgress(st);
+      }, 1000);
+    }
+
+    _mpStopTimer() {
+      if (this._mpTimer) { clearInterval(this._mpTimer); this._mpTimer = null; }
+    }
+
+    _getMediaHTML() {
+      const segs = (n) => Array.from({ length: n }, () => '<i></i>').join('');
+      return `
+      <div class="header">
+        <div class="header-left">
+          <div class="header-icon-wrap" id="mp-icon-wrap" title="Dettagli">
+            <ha-icon id="mp-hdr-icon" icon="mdi:speaker"></ha-icon>
+          </div>
+          <div class="header-titles">
+            <div class="header-title" id="mp-title">—</div>
+            <div class="header-subtitle"><span class="mp-dot"></span><span id="mp-sub">—</span></div>
+          </div>
+        </div>
+        <button type="button" class="mp-power hidden" id="mp-power" aria-label="Power">
+          <span class="key-led"></span><ha-icon icon="mdi:power"></ha-icon>
+        </button>
+      </div>
+
+      <div class="mp-screen">
+        <div class="mp-art-bg" id="mp-art-bg"></div>
+        <div class="mp-art-overlay"></div>
+        <div class="mp-screen-content">
+          <div class="mp-thumb">
+            <ha-icon id="mp-thumb-ph" icon="mdi:music-note"></ha-icon>
+            <img id="mp-thumb-img" alt="" style="display:none">
+          </div>
+          <div class="mp-track">
+            <div class="mp-track-title" id="mp-track-title">—</div>
+            <div class="mp-track-artist" id="mp-track-artist"></div>
+            <div class="mp-track-album" id="mp-track-album"></div>
+          </div>
+        </div>
+        <div class="mp-lcd-row">
+          <span id="mp-lcd-state">—</span>
+          <span><span id="mp-lcd-cur">0:00</span><span class="dim"> / </span><span id="mp-lcd-dur">0:00</span></span>
+        </div>
+      </div>
+
+      <div class="mp-progress" id="mp-progress-row">
+        <span class="mp-time" id="mp-time-cur">0:00</span>
+        <div class="mp-bar" id="mp-seek">
+          <div class="mp-fill" id="mp-seek-fill" style="width:0%"></div>
+          <div class="mp-segs" style="grid-template-columns:repeat(${MP_SEGS_PROGRESS},1fr)">${segs(MP_SEGS_PROGRESS)}</div>
+        </div>
+        <span class="mp-time end" id="mp-time-dur">0:00</span>
+      </div>
+
+      <div class="mp-buttons">
+        <button type="button" class="mp-btn mp-small" id="mp-shuffle" aria-label="Shuffle"><span class="key-led"></span><ha-icon icon="mdi:shuffle-variant"></ha-icon></button>
+        <button type="button" class="mp-btn" id="mp-prev" aria-label="Previous"><span class="key-led"></span><ha-icon icon="mdi:skip-previous"></ha-icon></button>
+        <button type="button" class="mp-btn mp-play off" id="mp-play" aria-label="Play / Pause"><span class="key-led"></span><ha-icon icon="mdi:play"></ha-icon></button>
+        <button type="button" class="mp-btn" id="mp-next" aria-label="Next"><span class="key-led"></span><ha-icon icon="mdi:skip-next"></ha-icon></button>
+        <button type="button" class="mp-btn mp-small" id="mp-repeat" aria-label="Repeat"><span class="key-led"></span><ha-icon icon="mdi:repeat-off"></ha-icon></button>
+      </div>
+
+      <div class="mp-volume" id="mp-volume-row">
+        <button type="button" class="mp-btn mp-small mp-mute" id="mp-mute" aria-label="Mute"><span class="key-led"></span><ha-icon icon="mdi:volume-high"></ha-icon></button>
+        <button type="button" class="mp-vol-step" data-vstep="-1" aria-label="Volume down"><ha-icon icon="mdi:minus"></ha-icon></button>
+        <div class="mp-bar" id="mp-vol">
+          <div class="mp-fill" id="mp-vol-fill" style="width:50%"></div>
+          <div class="mp-segs" style="grid-template-columns:repeat(${MP_SEGS_VOLUME},1fr)">${segs(MP_SEGS_VOLUME)}</div>
+        </div>
+        <button type="button" class="mp-vol-step" data-vstep="1" aria-label="Volume up"><ha-icon icon="mdi:plus"></ha-icon></button>
+        <span class="mp-vol-pct" id="mp-vol-pct">—</span>
+      </div>
+
+      <div class="mp-source" id="mp-source-row" style="display:none">
+        <span class="mp-source-label">Source</span>
+        <select id="mp-source"></select>
+      </div>
+
+      <div class="footer" style="${this._config.show_footer === false ? 'display:none' : ''}">
+        <div class="footer-info">
+          <ha-icon icon="mdi:speaker"></ha-icon>
+          <span id="footer-text">—</span>
+        </div>
+        <div class="brand-mark">${this._brandSVG()}<span>WeSmart</span></div>
+      </div>
+
+      <div class="unavailable-overlay" id="unavailable-overlay" style="display:none">
+        <ha-icon icon="mdi:lan-disconnect"></ha-icon>
+        <span>Unavailable</span>
+      </div>
+    `;
+    }
+
+    _mpSetSegs(bar, pct, hotFrom = null) {
+      const segs = bar?.querySelectorAll('.mp-segs i');
+      if (!segs?.length) return;
+      const lit = Math.round((pct / 100) * segs.length);
+      segs.forEach((el, i) => {
+        el.classList.toggle('on', i < lit);
+        el.classList.toggle('hot', hotFrom != null && i >= hotFrom * segs.length);
+      });
+    }
+
+    _mpRenderProgress(stateObj, overridePct = null) {
+      const attrs = stateObj?.attributes || {};
+      const dur   = Number(attrs.media_duration) || 0;
+      const pos   = overridePct != null ? (overridePct / 100) * dur : mpPosition(attrs, stateObj?.state);
+      const pct   = dur > 0 ? Math.max(0, Math.min(100, (pos / dur) * 100)) : 0;
+      const bar   = this._q('#mp-seek');
+      const fill  = this._q('#mp-seek-fill');
+      if (fill) fill.style.width = `${pct.toFixed(2)}%`;
+      this._mpSetSegs(bar, pct);
+      const cur = mpFmtTime(pos), total = mpFmtTime(dur);
+      ['#mp-time-cur', '#mp-lcd-cur'].forEach(sel => { const el = this._q(sel); if (el) el.textContent = cur; });
+      ['#mp-time-dur', '#mp-lcd-dur'].forEach(sel => { const el = this._q(sel); if (el) el.textContent = total; });
+    }
+
+    _mpVolumeDisplay(stateObj) {
+      const p = this._mpVolPending;
+      const real = Number(stateObj?.attributes?.volume_level);
+      if (p) {
+        const confirmed = Number.isFinite(real) && Math.abs(real - p.value) < 0.011;
+        if (!confirmed && Date.now() - p.at < 3000) return p.value;
+        this._mpVolPending = null;
+      }
+      return Number.isFinite(real) ? real : null;
+    }
+
+    _mpRenderVolume(level) {
+      const pct  = level == null ? 0 : Math.round(level * 100);
+      const fill = this._q('#mp-vol-fill');
+      if (fill) fill.style.width = `${pct}%`;
+      this._mpSetSegs(this._q('#mp-vol'), pct, 0.8);
+      const lbl = this._q('#mp-vol-pct');
+      if (lbl) lbl.textContent = level == null ? '—' : `${pct}%`;
+    }
+
+    _mpSetVolume(level) {
+      const entityId = this._config.entity;
+      if (!this._hass || !entityId) return;
+      const v = Math.max(0, Math.min(1, Math.round(level * 100) / 100));
+      this._mpVolPending = { value: v, at: Date.now() };
+      this._mpRenderVolume(v);
+      this._hass.callService('media_player', 'volume_set', { entity_id: entityId, volume_level: v });
+    }
+
+    _updateMediaState() {
+      if (!this._card) return;
+      const c        = this._config;
+      const entityId = c.entity;
+      const titleEl  = this._q('#mp-title');
+      const subEl    = this._q('#mp-sub');
+
+      if (!entityId) {
+        titleEl.textContent = 'Seleziona un media player';
+        subEl.textContent   = 'Configura dalla finestra editor';
+        return;
+      }
+      const st = this._hass?.states?.[entityId];
+      if (!st) {
+        titleEl.textContent = c.name || entityId;
+        subEl.textContent   = this._hass ? 'Entità non trovata' : '—';
+        return;
+      }
+
+      const attrs     = st.attributes || {};
+      const state     = st.state;
+      const isUnavail = state === 'unavailable';
+      const isOff     = state === 'off' || state === 'standby' || isUnavail;
+      const isPlaying = state === 'playing' || state === 'buffering';
+      const hasMedia  = !isOff && Boolean(attrs.media_title || attrs.media_artist || attrs.entity_picture);
+
+      this._card.classList.toggle('mp-playing', isPlaying);
+      this._card.classList.toggle('mp-on', !isOff);
+      this._card.classList.toggle('mp-off', isOff);
+      this._q('#unavailable-overlay').style.display = isUnavail ? 'flex' : 'none';
+
+      // Header
+      const devIcon = attrs.device_class === 'tv' ? 'mdi:television'
+        : attrs.device_class === 'receiver' ? 'mdi:audio-video' : 'mdi:speaker';
+      this._q('#mp-hdr-icon')?.setAttribute('icon', c.icon || attrs.icon || devIcon);
+      titleEl.textContent = c.name || attrs.friendly_name || this._friendlyName(entityId);
+      const stateLbl = MP_STATE_LABELS[state] || this._climPretty(state);
+      const srcLbl   = attrs.app_name || attrs.source;
+      subEl.textContent = !isOff && srcLbl ? `${stateLbl} · ${srcLbl}` : stateLbl;
+
+      const canOn  = mpSupports(st, MP_FEAT.TURN_ON);
+      const canOff = mpSupports(st, MP_FEAT.TURN_OFF);
+      const power  = this._q('#mp-power');
+      if (power) {
+        power.classList.toggle('hidden', !(canOn || canOff));
+        power.classList.toggle('on', !isOff);
+      }
+
+      // Screen: artwork & track info
+      const art   = c.show_artwork !== false && !isOff ? attrs.entity_picture : null;
+      const artBg = this._q('#mp-art-bg');
+      const img   = this._q('#mp-thumb-img');
+      const ph    = this._q('#mp-thumb-ph');
+      if (art) {
+        const safe = String(art).replace(/["\\\\\n]/g, '');
+        if (artBg && artBg.dataset.src !== safe) {
+          artBg.style.backgroundImage = `url("${safe}")`;
+          artBg.dataset.src = safe;
+        }
+        artBg?.classList.add('has-art');
+        if (img && img.getAttribute('src') !== art) img.setAttribute('src', art);
+        if (img) img.style.display = 'block';
+        if (ph)  ph.style.display  = 'none';
+      } else {
+        artBg?.classList.remove('has-art');
+        if (img) img.style.display = 'none';
+        if (ph) {
+          ph.style.display = 'block';
+          ph.setAttribute('icon', isOff ? 'mdi:power-sleep' : (attrs.device_class === 'tv' ? 'mdi:television-play' : 'mdi:music-note'));
+        }
+      }
+      const tEl = this._q('#mp-track-title'), aEl = this._q('#mp-track-artist'), alEl = this._q('#mp-track-album');
+      if (hasMedia) {
+        tEl.textContent  = attrs.media_title || attrs.media_series_title || '—';
+        aEl.textContent  = attrs.media_artist || attrs.media_album_artist || (attrs.media_series_title && attrs.media_title ? attrs.media_series_title : '');
+        alEl.textContent = attrs.media_album_name || '';
+      } else {
+        tEl.textContent  = isOff ? (isUnavail ? 'Non disponibile' : 'Spento') : 'Nessuna riproduzione';
+        aEl.textContent  = !isOff && srcLbl ? srcLbl : '';
+        alEl.textContent = '';
+      }
+      const lcdState = this._q('#mp-lcd-state');
+      if (lcdState) {
+        const sym = isPlaying ? '\u25B6 PLAY' : state === 'paused' ? '\u2759\u2759 PAUSE' : isOff ? 'STANDBY' : 'STOP';
+        lcdState.textContent = sym;
+      }
+
+      // Progress
+      const hasDur   = Number(attrs.media_duration) > 0 && !isOff;
+      const progRow  = this._q('#mp-progress-row');
+      if (progRow) progRow.style.display = hasDur || c.card_style === 'console' ? 'flex' : 'none';
+      this._q('#mp-seek')?.classList.toggle('no-seek', !mpSupports(st, MP_FEAT.SEEK));
+      if (!this._mpSeekDrag) this._mpRenderProgress(isOff ? null : st);
+
+      // Transport
+      const play     = this._q('#mp-play');
+      const playIcon = play?.querySelector('ha-icon');
+      if (play && playIcon) {
+        play.classList.remove('playing', 'paused', 'off', 'led-on');
+        if (isPlaying) {
+          play.classList.add('playing', 'led-on');
+          const canPause = mpSupports(st, MP_FEAT.PAUSE);
+          playIcon.setAttribute('icon', canPause ? 'mdi:pause' : 'mdi:stop');
+        } else if (isOff) {
+          play.classList.add('off');
+          playIcon.setAttribute('icon', canOn ? 'mdi:power' : 'mdi:play');
+        } else {
+          play.classList.add('paused');
+          playIcon.setAttribute('icon', 'mdi:play');
+        }
+      }
+      this._q('#mp-prev')?.classList.toggle('disabled', isOff || !mpSupports(st, MP_FEAT.PREVIOUS));
+      this._q('#mp-next')?.classList.toggle('disabled', isOff || !mpSupports(st, MP_FEAT.NEXT));
+
+      const shuffle = this._q('#mp-shuffle');
+      if (shuffle) {
+        shuffle.classList.toggle('hidden', c.show_shuffle === false || !mpSupports(st, MP_FEAT.SHUFFLE));
+        shuffle.classList.toggle('active', Boolean(attrs.shuffle));
+        shuffle.classList.toggle('led-on', Boolean(attrs.shuffle));
+        shuffle.classList.toggle('disabled', isOff);
+      }
+      const repeat = this._q('#mp-repeat');
+      if (repeat) {
+        const mode = attrs.repeat || 'off';
+        repeat.classList.toggle('hidden', c.show_repeat === false || !mpSupports(st, MP_FEAT.REPEAT));
+        repeat.classList.toggle('active', mode !== 'off');
+        repeat.classList.toggle('led-on', mode !== 'off');
+        repeat.classList.toggle('disabled', isOff);
+        repeat.querySelector('ha-icon')?.setAttribute('icon', mode === 'one' ? 'mdi:repeat-once' : mode === 'all' ? 'mdi:repeat' : 'mdi:repeat-off');
+      }
+
+      // Volume
+      const canVol  = mpSupports(st, MP_FEAT.VOLUME_SET);
+      const canMute = mpSupports(st, MP_FEAT.VOLUME_MUTE);
+      const volRow  = this._q('#mp-volume-row');
+      if (volRow) volRow.style.display = c.show_volume !== false && (canVol || canMute) ? 'flex' : 'none';
+      this._q('#mp-vol')?.style.setProperty('display', canVol ? '' : 'none');
+      this._card.querySelectorAll('.mp-vol-step').forEach(b => { b.style.visibility = canVol ? '' : 'hidden'; });
+      if (!this._mpVolDrag) this._mpRenderVolume(this._mpVolumeDisplay(st));
+      const mute  = this._q('#mp-mute');
+      const muted = Boolean(attrs.is_volume_muted);
+      if (mute) {
+        mute.classList.toggle('hidden', !canMute);
+        mute.classList.toggle('active', muted);
+        mute.classList.toggle('led-on', muted);
+        mute.querySelector('ha-icon')?.setAttribute('icon', muted ? 'mdi:volume-off' : 'mdi:volume-high');
+      }
+
+      // Source
+      const srcRow  = this._q('#mp-source-row');
+      const srcSel  = this._q('#mp-source');
+      const srcList = Array.isArray(attrs.source_list) ? attrs.source_list : [];
+      const showSrc = c.show_source !== false && !isOff && mpSupports(st, MP_FEAT.SELECT_SOURCE) && srcList.length > 0;
+      if (srcRow) srcRow.style.display = showSrc ? 'flex' : 'none';
+      if (showSrc && srcSel) {
+        const sig = srcList.join('\u0001');
+        if (srcSel.dataset.sig !== sig) {
+          srcSel.innerHTML = '';
+          srcList.forEach(src => {
+            const opt = document.createElement('option');
+            opt.value = src; opt.textContent = src;
+            srcSel.appendChild(opt);
+          });
+          srcSel.dataset.sig = sig;
+        }
+        if (this.shadowRoot.activeElement !== srcSel) srcSel.value = attrs.source || '';
+      }
+
+      const ft = this._q('#footer-text');
+      if (ft) ft.textContent = entityId.split('.')[1]?.replace(/_/g, ' ') || '—';
+    }
+
+    // Pointer drag on a .mp-bar → pct 0–100 (preview while dragging, commit on release)
+    _mpBindBar(bar, { canUse, onPreview, onCommit, flag }) {
+      if (!bar) return;
+      const pctAt = (clientX) => {
+        const r = bar.getBoundingClientRect();
+        return Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100));
+      };
+      let active = false;
+      bar.addEventListener('pointerdown', (e) => {
+        if (!canUse()) return;
+        active = true;
+        this[flag] = true;
+        bar.classList.add('dragging');
+        bar.setPointerCapture?.(e.pointerId);
+        onPreview(pctAt(e.clientX));
+      });
+      bar.addEventListener('pointermove', (e) => { if (active) onPreview(pctAt(e.clientX)); });
+      const end = (e, commit) => {
+        if (!active) return;
+        active = false;
+        this[flag] = false;
+        bar.classList.remove('dragging');
+        if (commit) onCommit(pctAt(e.clientX));
+        else this._updateState();
+      };
+      bar.addEventListener('pointerup', (e) => end(e, true));
+      bar.addEventListener('pointercancel', (e) => end(e, false));
+    }
+
+    _bindMediaEvents() {
+      const ent  = () => this._config.entity;
+      const st   = () => this._hass?.states?.[ent()];
+      const call = (srv, data = {}) => { if (this._hass && ent()) this._hass.callService('media_player', srv, { entity_id: ent(), ...data }); };
+
+      this._q('#mp-icon-wrap')?.addEventListener('click', () => {
+        if (!ent()) return;
+        const ev = new Event('hass-more-info', { bubbles: true, composed: true });
+        ev.detail = { entityId: ent() };
+        this.dispatchEvent(ev);
+      });
+      this._q('#mp-power')?.addEventListener('click', () => {
+        const s = st(); if (!s) return;
+        const off = s.state === 'off' || s.state === 'standby';
+        call(off ? 'turn_on' : 'turn_off');
+      });
+      this._q('#mp-play')?.addEventListener('click', () => {
+        const s = st(); if (!s || s.state === 'unavailable') return;
+        if (s.state === 'off' || s.state === 'standby') {
+          call(mpSupports(s, MP_FEAT.TURN_ON) ? 'turn_on' : 'media_play');
+        } else if (s.state === 'playing' || s.state === 'buffering') {
+          call(mpSupports(s, MP_FEAT.PAUSE) ? 'media_pause' : 'media_stop');
+        } else {
+          call('media_play');
+        }
+      });
+      this._q('#mp-prev')?.addEventListener('click', () => call('media_previous_track'));
+      this._q('#mp-next')?.addEventListener('click', () => call('media_next_track'));
+      this._q('#mp-shuffle')?.addEventListener('click', () => {
+        const s = st(); if (s) call('shuffle_set', { shuffle: !s.attributes.shuffle });
+      });
+      this._q('#mp-repeat')?.addEventListener('click', () => {
+        const s = st(); if (!s) return;
+        const order = ['off', 'all', 'one'];
+        const cur = s.attributes.repeat || 'off';
+        call('repeat_set', { repeat: order[(order.indexOf(cur) + 1) % order.length] });
+      });
+      this._q('#mp-mute')?.addEventListener('click', () => {
+        const s = st(); if (s) call('volume_mute', { is_volume_muted: !s.attributes.is_volume_muted });
+      });
+      this._card.querySelectorAll('.mp-vol-step').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const s = st(); if (!s) return;
+          const cur = this._mpVolumeDisplay(s) ?? 0;
+          this._mpSetVolume(cur + Number(btn.dataset.vstep) * 0.05);
+        });
+      });
+      this._q('#mp-source')?.addEventListener('change', (e) => call('select_source', { source: e.target.value }));
+
+      this._mpBindBar(this._q('#mp-seek'), {
+        flag: '_mpSeekDrag',
+        canUse: () => { const s = st(); return Boolean(s && mpSupports(s, MP_FEAT.SEEK) && Number(s.attributes.media_duration) > 0); },
+        onPreview: (pct) => this._mpRenderProgress(st(), pct),
+        onCommit: (pct) => {
+          const s = st(); if (!s) return;
+          call('media_seek', { seek_position: Math.round((pct / 100) * Number(s.attributes.media_duration)) });
+        },
+      });
+      this._mpBindBar(this._q('#mp-vol'), {
+        flag: '_mpVolDrag',
+        canUse: () => { const s = st(); return Boolean(s && mpSupports(s, MP_FEAT.VOLUME_SET)); },
+        onPreview: (pct) => this._mpRenderVolume(pct / 100),
+        onCommit: (pct) => this._mpSetVolume(pct / 100),
+      });
+    }
+
     // ── Shared State Update & Helpers ───────────────────────────────────────────
 
     _updateState() {
@@ -3882,6 +4556,7 @@
       else if (mode === 'history') this._updateHistoryState();
       else if (mode === 'climate') this._updateClimateState();
       else if (mode === 'climate-compact') this._updateClimateCompactState();
+      else if (mode === 'media') this._updateMediaState();
     }
 
     _bindHuePicker() {
@@ -4266,10 +4941,15 @@
         show_preset_mode:    true,
         show_humidity:       true,
         temp_step:           null,
-        climate_style:       'normal',
+        show_shuffle:        true,
+        show_repeat:         true,
+        show_volume:         true,
+        show_source:         true,
+        show_artwork:        true,
         entities:            [],
         ...config,
       };
+      this._config.card_style = this._config.card_style || this._config.climate_style || 'normal';
       if (!this._rendered) this._buildDOM();
       this._syncUI();
     }
@@ -4368,10 +5048,10 @@
           </div>
           <div class="section-body">
             <div id="row-clim-style" style="display:none">
-              <div class="field-label">Stile Climate (climate_style)</div>
+              <div class="field-label">Stile Card (card_style)</div>
               <div class="theme-pills" style="grid-template-columns:repeat(2,1fr)">
                 <button type="button" class="theme-pill clim-style-pill" data-cstyle="normal">
-                  <ha-icon icon="mdi:thermostat" style="--mdc-icon-size:16px"></ha-icon><span>Normale</span>
+                  <ha-icon icon="mdi:card-outline" style="--mdc-icon-size:16px"></ha-icon><span>Normale</span>
                 </button>
                 <button type="button" class="theme-pill clim-style-pill" data-cstyle="console">
                   <ha-icon icon="mdi:tune-vertical-variant" style="--mdc-icon-size:16px"></ha-icon><span>Console Vintage</span>
@@ -4663,6 +5343,45 @@
               </div>
             </div>
 
+            <!-- Controlli per Media Player -->
+            <div id="controls-media-only" style="display:none; flex-direction:column">
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <span class="toggle-title">Mostra Copertina</span>
+                  <span class="toggle-desc">Miniatura e sfondo sfocato dalla copertina del brano</span>
+                </div>
+                <label class="switch"><input type="checkbox" data-toggle="show_artwork"><span class="slider-tog"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <span class="toggle-title">Mostra Volume</span>
+                  <span class="toggle-desc">Barra volume e tasto muto (se supportati dal dispositivo)</span>
+                </div>
+                <label class="switch"><input type="checkbox" data-toggle="show_volume"><span class="slider-tog"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <span class="toggle-title">Mostra Shuffle</span>
+                  <span class="toggle-desc">Riproduzione casuale (se supportata)</span>
+                </div>
+                <label class="switch"><input type="checkbox" data-toggle="show_shuffle"><span class="slider-tog"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <span class="toggle-title">Mostra Repeat</span>
+                  <span class="toggle-desc">Ripetizione off / tutti / uno (se supportata)</span>
+                </div>
+                <label class="switch"><input type="checkbox" data-toggle="show_repeat"><span class="slider-tog"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <span class="toggle-title">Mostra Selettore Sorgente</span>
+                  <span class="toggle-desc">Elenco sorgenti / ingressi (se il dispositivo le espone)</span>
+                </div>
+                <label class="switch"><input type="checkbox" data-toggle="show_source"><span class="slider-tog"></span></label>
+              </div>
+            </div>
+
             <!-- Controlli per Grafici (Chart / History) -->
             <div id="controls-graph-only" style="display:none; flex-direction:column; gap:14px">
               <div>
@@ -4752,7 +5471,13 @@
             ? Object.keys(this._hass.states).filter(k => k.startsWith('climate.'))
             : [];
 
-          if (targetMode === 'climate') {
+          if (targetMode === 'media') {
+            const cur = this._config.entity || '';
+            if (!cur.startsWith('media_player.') && this._hass) {
+              const pick = Object.keys(this._hass.states).find(k => k.startsWith('media_player.'));
+              if (pick) patch.entity = pick;
+            }
+          } else if (targetMode === 'climate') {
             const cur = this._config.entity || '';
             if (!cur.startsWith('climate.')) {
               const fromList = this._getNormalizedEntities().find(e => e.entity.startsWith('climate.'));
@@ -4817,7 +5542,9 @@
             ? 'Entità Tasto (Luce, Scena, Switch, Script, ecc.)'
             : this._getActiveMode() === 'climate'
               ? 'Entità Termostato (climate.*)'
-              : 'Entità Luce (light.*)',
+              : this._getActiveMode() === 'media'
+                ? 'Media Player (media_player.*)'
+                : 'Entità Luce (light.*)',
           name:   'Nome / Etichetta Personalizzata (opzionale)',
           icon:   'Icona Personalizzata (opzionale)',
         }[s.name] || s.name);
@@ -4873,7 +5600,7 @@
             bg_opacity:          100,
             show_border:         true,
             dynamic_light_color: false,
-            climate_style:       'normal',
+            card_style:          'normal',
           });
           resetBtn.classList.add('done');
           const lbl = resetBtn.querySelector('span');
@@ -4888,7 +5615,7 @@
 
       // Climate style (normal / console)
       shadow.querySelectorAll('.clim-style-pill').forEach(btn => {
-        btn.addEventListener('click', () => this._updateConfig({ climate_style: btn.dataset.cstyle }));
+        btn.addEventListener('click', () => this._updateConfig({ card_style: btn.dataset.cstyle }));
       });
 
       // Climate temp_step
@@ -5199,7 +5926,8 @@
       const isClimate     = mode === 'climate';
       const isClimCompact = mode === 'climate-compact';
       const isAnyClimate  = isClimate || isClimCompact;
-      const usesEntity    = isSingleOrBtn || isClimate;
+      const isMedia       = mode === 'media';
+      const usesEntity    = isSingleOrBtn || isClimate || isMedia;
       const isGraph       = mode === 'chart' || mode === 'history';
       const isChart       = mode === 'chart';
 
@@ -5226,6 +5954,8 @@
       if (paneMulti)  paneMulti.style.display  = usesEntity ? 'none'  : 'flex';
       if (controlsClimate)    controlsClimate.style.display    = isAnyClimate ? 'flex' : 'none';
       if (controlsClimSingle) controlsClimSingle.style.display = isClimate    ? 'flex' : 'none';
+      const controlsMedia = shadow.querySelector('#controls-media-only');
+      if (controlsMedia) controlsMedia.style.display = isMedia ? 'flex' : 'none';
       if (secEntityIcon) {
         const iconMap = {
           single:  'mdi:lightbulb',
@@ -5234,6 +5964,7 @@
           history: 'mdi:chart-timeline',
           climate: 'mdi:thermostat',
           'climate-compact': 'mdi:home-thermometer-outline',
+          media:   'mdi:play-box-multiple-outline',
         };
         secEntityIcon.setAttribute('icon', iconMap[mode] || 'mdi:lightbulb-group');
       }
@@ -5247,6 +5978,7 @@
           history: '1. Titolo & Entità dello Storico (History)',
           climate: '1. Termostato & Identità (Climate)',
           'climate-compact': '1. Titolo & Zone Clima (Climate Compact)',
+          media:   '1. Media Player & Identità',
         };
         secEntityTitle.textContent = modeLabels[mode] || '1. Entità & Identità';
       }
@@ -5265,13 +5997,13 @@
           {
             name: 'entity',
             required: true,
-            selector: isButton ? { entity: {} } : { entity: { domain: isClimate ? 'climate' : 'light' } },
+            selector: isButton ? { entity: {} } : { entity: { domain: isClimate ? 'climate' : isMedia ? 'media_player' : 'light' } },
           },
           { name: 'name', required: false, selector: { text: {} } },
           {
             name: 'icon',
             required: false,
-            selector: { icon: { placeholder: isButton ? 'mdi:gesture-tap-button' : isClimate ? 'mdi:thermostat' : 'mdi:lightbulb' } },
+            selector: { icon: { placeholder: isButton ? 'mdi:gesture-tap-button' : isClimate ? 'mdi:thermostat' : isMedia ? 'mdi:speaker' : 'mdi:lightbulb' } },
           },
         ];
         singleForm.data = { entity: c.entity || '', name: c.name || '', icon: c.icon || '' };
@@ -5300,8 +6032,8 @@
 
       // Sync Climate Controls
       const rowClimStyle = shadow.querySelector('#row-clim-style');
-      if (rowClimStyle) rowClimStyle.style.display = isAnyClimate ? 'block' : 'none';
-      const curCStyle = c.climate_style === 'console' ? 'console' : 'normal';
+      if (rowClimStyle) rowClimStyle.style.display = (isAnyClimate || isMedia) ? 'block' : 'none';
+      const curCStyle = (c.card_style || c.climate_style) === 'console' ? 'console' : 'normal';
       shadow.querySelectorAll('.clim-style-pill').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.cstyle === curCStyle);
       });
@@ -5417,6 +6149,7 @@
       if (!next.tap_service) delete next.tap_service;
       if (!next.hold_service) delete next.hold_service;
       if (next.temp_step == null) delete next.temp_step;
+      if (next.card_style) delete next.climate_style;
       this._config = next;
       this._syncUI();
       this.dispatchEvent(new CustomEvent('config-changed', {
@@ -5457,7 +6190,7 @@
   window.customCards.push({
     type:        'wesmart-card',
     name:        'WeSmart Card (All-in-One)',
-    description: 'Modular All-in-One Suite with Visual Editor (Light, Lights, Button Pad, Chart, History, Climate & more).',
+    description: 'Modular All-in-One Suite with Visual Editor (Light, Lights, Button Pad, Chart, History, Climate, Media Player & more).',
     preview:     true,
   });
 

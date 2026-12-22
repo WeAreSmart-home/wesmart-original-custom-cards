@@ -1,4 +1,4 @@
-# WeSmart Card (`wesmart-card.js` v1.5.1-exp) — All-in-One Modular Suite
+# WeSmart Card (`wesmart-card.js` v1.6.0-exp) — All-in-One Modular Suite
 
 **[Italiano](#italiano)** | **[English](#english)**
 
@@ -20,9 +20,9 @@ Dopo aver consolidato il catalogo delle card standalone (nella cartella `cards/`
 
 ---
 
-### Tipi di Card Integrati (`card_type` — v1.5.1-exp)
+### Tipi di Card Integrati (`card_type` — v1.6.0-exp)
 
-Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla finestra di configurazione puoi selezionare tra **8 tipologie**:
+Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla finestra di configurazione puoi selezionare tra **9 tipologie**:
 
 | `card_type` | Nome | Descrizione |
 |---|---|---|
@@ -31,8 +31,9 @@ Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla 
 | **`lights-expand`** | **Lights Expand** | Lista multi-luce espandibile a fisarmonica: cliccando su una riga accesa si apre un pannello animato inline con slider di Luminosità e Temperatura Colore. |
 | **`button`** | **Button Pad (Mixer)** | Tasto fisico da mixer in rilievo 3D (`1x1`, `2x2` o `full`) con **LED luminoso nell'angolo in alto a destra**, compatibile con luci, scene, switch e script, azioni `tap_action` / `hold_action` e visibilità icona/testo/stato personalizzabile. |
 | **`chart`** | **Chart (Grafico)** | Grafico interattivo per 1 o più entità sovrapposte con **scala Y condivisa reale** (`min / mid / max`), **colore personalizzabile per singola entità** (`Auto` o HEX/swatch da GUI), commutazione tra **Valori Puntuali (`raw`)** e **Media Ponderata (`avg`)**, Drag-to-Zoom, Tooltip hover e selettori `1h / 6h / 24h / 7d`. |
-| **`climate`** | **Climate (Termostato)** | Termostato singolo con temperatura attuale e umidità, regolazione del target con `+ / −` (tocchi rapidi raggruppati in un'unica chiamata), doppio target per la modalità `heat_cool` (*Heat to* / *Cool to*), pillole HVAC, Ventola e Preset. Bagliore arancione in riscaldamento e blu in raffreddamento. Stile selezionabile: `normal` oppure `console` (Console Vintage con display LCD e tasti fisici con LED). |
+| **`climate`** | **Climate (Termostato)** | Termostato singolo con temperatura attuale e umidità, regolazione del target con `+ / −` (tocchi rapidi raggruppati in un'unica chiamata), doppio target per la modalità `heat_cool` (*Heat to* / *Cool to*), pillole HVAC, Ventola e Preset. Bagliore arancione in riscaldamento e blu in raffreddamento. Stile selezionabile (`card_style`): `normal` oppure `console` (Console Vintage con display LCD e tasti fisici con LED). |
 | **`climate-compact`** | **Climate Compact (Multi-zona)** | Lista compatta di più termostati: per ogni zona stato attuale, temperatura corrente e stepper del target in linea; riepilogo zone attive nell'header e *More Info* al tocco sulla riga. |
+| **`media-player`** | **Media Player** | Copertina con sfondo sfocato, titolo / artista / album, barra di avanzamento trascinabile (seek), Shuffle, Precedente, Play/Pausa, Successivo, Repeat, volume trascinabile con muto, selettore sorgente e tasto di accensione. Ogni controllo compare solo se supportato dal dispositivo. Stile selezionabile: `normal` oppure `console` (Hi-Fi Vintage con display LCD, barre a segmenti LED e tasti fisici). |
 | **`history`** | **History (Storico)** | Lista storica multi-entità dove ogni riga ha il proprio mini-grafico dedicato e colore personalizzabile (curva SVG con `Media · min–max` per sensori numerici, barra timeline con `Attivo X%` per entità binarie). |
 
 ---
@@ -51,7 +52,8 @@ Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla 
 | **Sensors & Battery** | In arrivo | Soglie alert visuali, display lineare/circolare/icona da GUI |
 | **Doors & Switches** | In arrivo | Sensori porte/finestre e interruttori multi-entità con icone dinamiche |
 | **Buttons Bar & Grid** | In arrivo | Creazione visuale di pulsanti rapidi, scene e chiamate servizio |
-| **Energy, Weather & Media** | In arrivo | Flussi energetici, meteo e media player configurabili interamente da interfaccia |
+| **Media Player** | Disponibile (`v1.6-exp`) | Copertina, seek trascinabile, trasporto completo, volume, sorgente, stile Normale o Console Hi-Fi |
+| **Energy & Weather** | In arrivo | Flussi energetici e meteo configurabili interamente da interfaccia |
 
 ---
 
@@ -95,9 +97,9 @@ After consolidating the standalone card catalog (in `cards/`) and the **Infinite
 
 ---
 
-### Integrated Card Types (`card_type` — v1.5.1-exp)
+### Integrated Card Types (`card_type` — v1.6.0-exp)
 
-When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector in the configuration dialog lets you choose among **8 card types**:
+When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector in the configuration dialog lets you choose among **9 card types**:
 
 | `card_type` | Name | Description |
 |---|---|---|
@@ -106,8 +108,9 @@ When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector i
 | **`lights-expand`** | **Lights Expand** | Expandable accordion multi-light list: clicking an active row expands an animated inline panel with Brightness and Color Temperature sliders. |
 | **`button`** | **Button Pad (Mixer)** | Tactile 3D mixer button (`1x1`, `2x2`, or `full`) with a **recessed top-right corner LED**, compatible with lights, scenes, switches, and scripts, configurable `tap_action` / `hold_action`, and toggleable icon/name/state visibility. |
 | **`chart`** | **Chart** | Interactive chart for 1 or multiple overlaid entities featuring a **true shared Y-axis scale** (`min / mid / max`), **per-entity custom colors** (`Auto` or HEX/swatch picker in GUI), **Raw (`raw`) vs Time-Weighted Average (`avg`)** calculation modes, Drag-to-Zoom, hover Tooltip, and `1h / 6h / 24h / 7d` range pills. |
-| **`climate`** | **Climate (Thermostat)** | Single thermostat with current temperature and humidity, `+ / −` target stepper (rapid taps are merged into a single service call), dual setpoints for `heat_cool` mode (*Heat to* / *Cool to*), and HVAC, Fan and Preset pills. Orange glow while heating, blue while cooling. Selectable style: `normal` or `console` (Vintage Console with LCD readout and physical LED keys). |
+| **`climate`** | **Climate (Thermostat)** | Single thermostat with current temperature and humidity, `+ / −` target stepper (rapid taps are merged into a single service call), dual setpoints for `heat_cool` mode (*Heat to* / *Cool to*), and HVAC, Fan and Preset pills. Orange glow while heating, blue while cooling. Selectable style (`card_style`): `normal` or `console` (Vintage Console with LCD readout and physical LED keys). |
 | **`climate-compact`** | **Climate Compact (Multi-zone)** | Compact list of multiple thermostats: per-zone status, current temperature and inline target stepper; active-zone summary in the header and *More Info* on row tap. |
+| **`media-player`** | **Media Player** | Blurred artwork background, title / artist / album, draggable seek bar, Shuffle, Previous, Play/Pause, Next, Repeat, draggable volume with mute, source selector and power key. Each control appears only if the device supports it. Selectable style: `normal` or `console` (Vintage Hi-Fi with LCD display, LED segment bars and physical keys). |
 | **`history`** | **History** | Multi-entity history list where each row displays its own dedicated mini-graph and custom color (SVG area curve with `Average · min–max` for numeric sensors, timeline bar with `Active X%` for binary entities). |
 
 ---
@@ -126,7 +129,8 @@ When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector i
 | **Sensors & Battery** | Upcoming | Visual alert thresholds, linear/circular/icon display modes from GUI |
 | **Doors & Switches** | Upcoming | Door/window binary sensors and multi-entity switches with dynamic icons |
 | **Buttons Bar & Grid** | Upcoming | Visual builder for quick action buttons, scenes, and service calls |
-| **Energy, Weather & Media** | Upcoming | Energy flow, weather forecast, and media player configurable entirely via UI |
+| **Media Player** | Available (`v1.6-exp`) | Artwork, draggable seek, full transport, volume, source, Normal or Hi-Fi Console style |
+| **Energy & Weather** | Upcoming | Energy flow and weather forecast configurable entirely via UI |
 
 ---
 

@@ -1,4 +1,4 @@
-# WeSmart Card (`wesmart-card.js` v1.5.1-exp) — Technical Documentation & Architecture
+# WeSmart Card (`wesmart-card.js` v1.6.0-exp) — Technical Documentation & Architecture
 
 **[Italiano](#italiano)** | **[English](#english)**
 
@@ -27,6 +27,7 @@ const CARD_TYPES = [
   { id: 'button',        mode: 'button',  category: 'Controls', icon: 'mdi:gesture-tap-button',   name: 'Button Pad',    sub: 'Tasto Mixer 1x1 / 2x2 · LED' },
   { id: 'climate',         mode: 'climate',         category: 'Climate', icon: 'mdi:thermostat',                name: 'Climate',         sub: 'Termostato · Modalità & Fan' },
   { id: 'climate-compact', mode: 'climate-compact', category: 'Climate', icon: 'mdi:home-thermometer-outline', name: 'Climate Compact', sub: 'Multi-zona · Step rapidi' },
+  { id: 'media-player',    mode: 'media',           category: 'Media',   icon: 'mdi:play-box-multiple-outline', name: 'Media Player',    sub: 'Copertina · Controlli' },
   { id: 'chart',         mode: 'chart',   category: 'Graphs',   icon: 'mdi:chart-areaspline',     name: 'Chart',         sub: 'Grafico Zoom & Tooltip' },
   { id: 'history',       mode: 'history', category: 'Graphs',   icon: 'mdi:chart-timeline',       name: 'History',       sub: 'Storico per ogni riga' },
 ];
@@ -41,7 +42,7 @@ Quando l'utente seleziona un `card_type` nel configuratore:
     - **Formato & Dimensione (`button_size`)**: `1x1` (`136x136px`), `2x2` (`220x220px`) o `full` (100% larghezza).
     - **Azioni `tap_action` e `hold_action`**: `toggle`, `more-info`, `turn_on`, `turn_off`, `call-service` (con campo servizio personalizzato `tap_service` / `hold_service`), `none`.
     - **Visibilità elementi**: toggle per mostrare/nascondere `show_icon`, `show_name` e `show_state`.
-- **Reset Aspetto**: il pulsante `Reset` nell'intestazione della sezione **2. Aspetto** riporta tema, colore accento, sfondo, opacità, bordi, colore dinamico e stile Climate ai valori predefiniti.
+- **Reset Aspetto**: il pulsante `Reset` nell'intestazione della sezione **2. Aspetto** riporta tema, colore accento, sfondo, opacità, bordi, colore dinamico e stile card (`card_style`) ai valori predefiniti.
 - **Modalità `climate`**: mostra il selettore entità singola filtrato su `domain: climate` e, nella sezione **3. Controlli & Comportamento**, il passo di regolazione (`temp_step`) e i toggle `show_hvac_modes`, `show_fan_mode`, `show_preset_mode`, `show_humidity`.
 - **Modalità `climate-compact`**: mostra l'elenco multi-entità filtrato su `domain: climate` e il passo di regolazione (`temp_step`). Passando a questa modalità, l'editor mantiene solo le entità `climate.*` già presenti nella lista.
 - **Modalità `lights` / `lights-expand`**: mostra l'elenco multi-entità con selettore filtrato su `domain: light`.
@@ -86,7 +87,7 @@ sequenceDiagram
 | Proprietà | Tipo | Default | Descrizione |
 |---|---|---|---|
 | `type` | `string` | **Obbligatorio** | `custom:wesmart-card` |
-| `card_type` | `string` | `'light'` | Tipo di card: `'light'`, `'lights'`, `'lights-expand'`, `'button'`, `'chart'`, `'history'`, `'climate'`, `'climate-compact'`. |
+| `card_type` | `string` | `'light'` | Tipo di card: `'light'`, `'lights'`, `'lights-expand'`, `'button'`, `'chart'`, `'history'`, `'climate'`, `'climate-compact'`, `'media-player'`. |
 | `color` | `string` | `'#D97757'` | Colore base esadecimale (`#RRGGBB`) per il motore **InfiniteColor**. |
 | `theme` | `string` | `'dark'` | Tema superficie: `'dark'`, `'light'` oppure `'auto'`. |
 | `bg_color` | `string` | `null` *(Auto)* | Colore di sfondo personalizzato (`#RRGGBB`) che sovrascrive lo sfondo predefinito del tema e ricalcola il tono delle superfici interne. |
@@ -136,7 +137,7 @@ sequenceDiagram
 | `show_fan_mode` | `boolean` | `true` | Mostra le pillole della ventola (solo se l'entità espone `fan_modes`). |
 | `show_preset_mode` | `boolean` | `true` | Mostra le pillole dei preset (solo se l'entità espone `preset_modes`). |
 | `show_humidity` | `boolean` | `true` | Mostra l'umidità attuale (solo se l'entità espone `current_humidity`). |
-| `climate_style` | `string` | `'normal'` | Stile grafico: `'normal'` (pillole e stepper classici) oppure `'console'` (Console Vintage: display LCD incassato, tasti fisici 3D in rilievo con LED d'angolo, tasto di accensione al posto del toggle). Vale anche per `climate-compact`. |
+| `card_style` | `string` | `'normal'` | Stile grafico (accetta anche il vecchio nome `climate_style`): `'normal'` (pillole e stepper classici) oppure `'console'` (Console Vintage: display LCD incassato, tasti fisici 3D in rilievo con LED d'angolo, tasto di accensione al posto del toggle). Vale anche per `climate-compact`. |
 
 Comportamento: i tocchi ripetuti su `+ / −` aggiornano subito il valore a schermo e vengono inviati con un'unica chiamata `climate.set_temperature` dopo una breve pausa (circa 650 ms). In modalità `heat_cool` la card mostra due target separati (*Heat to* / *Cool to*) e impedisce che il minimo superi il massimo. Il toggle di accensione riattiva l'ultima modalità HVAC usata.
 
@@ -150,6 +151,22 @@ Comportamento: i tocchi ripetuti su `+ / −` aggiornano subito il valore a sche
 | `temp_step` | `number` | `null` *(Auto)* | Passo degli stepper in linea (come per `climate`). |
 
 In modalità `heat_cool` lo stepper della riga sposta l'intero intervallo (minimo e massimo insieme).
+
+#### Opzioni per `card_type: media-player` (Media Player)
+
+| Proprietà | Tipo | Default | Descrizione |
+|---|---|---|---|
+| `entity` | `string` | **Obbligatorio** | Entità `media_player.*`. |
+| `name` | `string` | `null` | Nome personalizzato. |
+| `icon` | `string` | `null` | Icona MDI personalizzata (di default `mdi:speaker`, `mdi:television` per le TV). |
+| `card_style` | `string` | `'normal'` | `'normal'` oppure `'console'` (Hi-Fi Vintage: display LCD con stato e tempo, barre a segmenti LED per avanzamento e volume, tasti fisici con LED). |
+| `show_artwork` | `boolean` | `true` | Mostra miniatura e sfondo sfocato della copertina. |
+| `show_volume` | `boolean` | `true` | Mostra barra volume e tasto muto. |
+| `show_shuffle` | `boolean` | `true` | Mostra il tasto Shuffle. |
+| `show_repeat` | `boolean` | `true` | Mostra il tasto Repeat (off / tutti / uno). |
+| `show_source` | `boolean` | `true` | Mostra il selettore sorgente. |
+
+Ogni controllo appare solo se il dispositivo lo supporta (`supported_features`). Barra di avanzamento e volume sono trascinabili; in stile `console` il volume ha anche i tasti `− / +` (passo 5%).
 
 #### Opzioni per `card_type: lights` e `card_type: lights-expand` (Multi-Luce)
 
@@ -195,6 +212,7 @@ const CARD_TYPES = [
   { id: 'button',        mode: 'button',  category: 'Controls', icon: 'mdi:gesture-tap-button',   name: 'Button Pad',    sub: 'Tasto Mixer 1x1 / 2x2 · LED' },
   { id: 'climate',         mode: 'climate',         category: 'Climate', icon: 'mdi:thermostat',                name: 'Climate',         sub: 'Termostato · Modalità & Fan' },
   { id: 'climate-compact', mode: 'climate-compact', category: 'Climate', icon: 'mdi:home-thermometer-outline', name: 'Climate Compact', sub: 'Multi-zona · Step rapidi' },
+  { id: 'media-player',    mode: 'media',           category: 'Media',   icon: 'mdi:play-box-multiple-outline', name: 'Media Player',    sub: 'Copertina · Controlli' },
   { id: 'chart',         mode: 'chart',   category: 'Graphs',   icon: 'mdi:chart-areaspline',     name: 'Chart',         sub: 'Grafico Zoom & Tooltip' },
   { id: 'history',       mode: 'history', category: 'Graphs',   icon: 'mdi:chart-timeline',       name: 'History',       sub: 'Storico per ogni riga' },
 ];
@@ -209,7 +227,7 @@ When the user selects a `card_type` in the configurator:
     - **Button Size (`button_size`)**: `1x1` (`136x136px`), `2x2` (`220x220px`), or `full` (100% width).
     - **Tap (`tap_action`) & Hold (`hold_action`) Actions**: `toggle`, `more-info`, `turn_on`, `turn_off`, `call-service` (with custom `tap_service` / `hold_service` inputs), `none`.
     - **Element Visibility**: toggles for `show_icon`, `show_name`, and `show_state`.
-- **Appearance Reset**: the `Reset` button in the header of section **2. Appearance** restores theme, accent color, background, opacity, borders, dynamic color and Climate style to their defaults.
+- **Appearance Reset**: the `Reset` button in the header of section **2. Appearance** restores theme, accent color, background, opacity, borders, dynamic color and card style (`card_style`) to their defaults.
 - **`climate` mode**: displays the single-entity picker filtered to `domain: climate` and, in section **3. Controls & Behavior**, the temperature step (`temp_step`) plus the `show_hvac_modes`, `show_fan_mode`, `show_preset_mode` and `show_humidity` toggles.
 - **`climate-compact` mode**: displays the multi-entity list manager filtered to `domain: climate` and the temperature step (`temp_step`). When switching to this mode, the editor keeps only the `climate.*` entities already in the list.
 - **`lights` / `lights-expand` modes**: displays the multi-entity list manager with the entity picker filtered to `domain: light`.
@@ -240,7 +258,7 @@ When the user selects a `card_type` in the configurator:
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `type` | `string` | **Required** | `custom:wesmart-card` |
-| `card_type` | `string` | `'light'` | Card mode: `'light'`, `'lights'`, `'lights-expand'`, `'button'`, `'chart'`, `'history'`, `'climate'`, `'climate-compact'`. |
+| `card_type` | `string` | `'light'` | Card mode: `'light'`, `'lights'`, `'lights-expand'`, `'button'`, `'chart'`, `'history'`, `'climate'`, `'climate-compact'`, `'media-player'`. |
 | `color` | `string` | `'#D97757'` | Base HEX color (`#RRGGBB`) for the **InfiniteColor** engine. |
 | `theme` | `string` | `'dark'` | Surface theme: `'dark'`, `'light'`, or `'auto'`. |
 | `bg_color` | `string` | `null` *(Auto)* | Custom background color (`#RRGGBB`) overriding the default theme background and adapting inner surface tones. |
@@ -290,7 +308,7 @@ When the user selects a `card_type` in the configurator:
 | `show_fan_mode` | `boolean` | `true` | Shows fan pills (only if the entity exposes `fan_modes`). |
 | `show_preset_mode` | `boolean` | `true` | Shows preset pills (only if the entity exposes `preset_modes`). |
 | `show_humidity` | `boolean` | `true` | Shows the current humidity (only if the entity exposes `current_humidity`). |
-| `climate_style` | `string` | `'normal'` | Visual style: `'normal'` (classic pills and steppers) or `'console'` (Vintage Console: recessed LCD readout, raised 3D physical keys with corner LEDs, power key instead of the toggle). Also applies to `climate-compact`. |
+| `card_style` | `string` | `'normal'` | Visual style (the legacy name `climate_style` is still accepted): `'normal'` (classic pills and steppers) or `'console'` (Vintage Console: recessed LCD readout, raised 3D physical keys with corner LEDs, power key instead of the toggle). Also applies to `climate-compact`. |
 
 Behavior: repeated taps on `+ / −` update the displayed value immediately and are sent as a single `climate.set_temperature` call after a short pause (about 650 ms). In `heat_cool` mode the card shows two separate setpoints (*Heat to* / *Cool to*) and keeps the low setpoint below the high one. The power toggle restores the last HVAC mode used.
 
@@ -304,6 +322,22 @@ Behavior: repeated taps on `+ / −` update the displayed value immediately and 
 | `temp_step` | `number` | `null` *(Auto)* | Step of the inline steppers (same as `climate`). |
 
 In `heat_cool` mode the row stepper shifts the whole range (low and high together).
+
+#### Options for `card_type: media-player` (Media Player)
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `entity` | `string` | **Required** | A `media_player.*` entity. |
+| `name` | `string` | `null` | Custom display name. |
+| `icon` | `string` | `null` | Custom MDI icon (defaults to `mdi:speaker`, `mdi:television` for TVs). |
+| `card_style` | `string` | `'normal'` | `'normal'` or `'console'` (Vintage Hi-Fi: LCD display with state and time, LED segment bars for progress and volume, physical LED keys). |
+| `show_artwork` | `boolean` | `true` | Shows the artwork thumbnail and blurred background. |
+| `show_volume` | `boolean` | `true` | Shows the volume bar and mute key. |
+| `show_shuffle` | `boolean` | `true` | Shows the Shuffle key. |
+| `show_repeat` | `boolean` | `true` | Shows the Repeat key (off / all / one). |
+| `show_source` | `boolean` | `true` | Shows the source selector. |
+
+Each control appears only if the device supports it (`supported_features`). Progress and volume bars are draggable; in `console` style the volume also has `− / +` keys (5% step).
 
 #### Options for `card_type: lights` & `card_type: lights-expand` (Multi-Light)
 
