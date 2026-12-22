@@ -15,3 +15,9 @@ ISTRUZIONI.md
 .LSOverride
 *.swp
 *.bak
+
+# Secrets (Never push online)
+token*
+*token*.rtf
+*.token
+.env

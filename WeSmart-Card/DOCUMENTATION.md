@@ -1,4 +1,4 @@
-# WeSmart Card (`wesmart-card.js` v1.4.0-exp) — Technical Documentation & Architecture
+# WeSmart Card (`wesmart-card.js` v1.5.1-exp) — Technical Documentation & Architecture
 
 **[Italiano](#italiano)** | **[English](#english)**
 
@@ -25,6 +25,8 @@ const CARD_TYPES = [
   { id: 'lights',        mode: 'list',    category: 'Lights',   icon: 'mdi:format-list-bulleted', name: 'Lights',        sub: 'Multi-luce · Toggle rapidi' },
   { id: 'lights-expand', mode: 'expand',  category: 'Lights',   icon: 'mdi:tune-vertical',        name: 'Lights Expand', sub: 'Multi-luce · Slider inline' },
   { id: 'button',        mode: 'button',  category: 'Controls', icon: 'mdi:gesture-tap-button',   name: 'Button Pad',    sub: 'Tasto Mixer 1x1 / 2x2 · LED' },
+  { id: 'climate',         mode: 'climate',         category: 'Climate', icon: 'mdi:thermostat',                name: 'Climate',         sub: 'Termostato · Modalità & Fan' },
+  { id: 'climate-compact', mode: 'climate-compact', category: 'Climate', icon: 'mdi:home-thermometer-outline', name: 'Climate Compact', sub: 'Multi-zona · Step rapidi' },
   { id: 'chart',         mode: 'chart',   category: 'Graphs',   icon: 'mdi:chart-areaspline',     name: 'Chart',         sub: 'Grafico Zoom & Tooltip' },
   { id: 'history',       mode: 'history', category: 'Graphs',   icon: 'mdi:chart-timeline',       name: 'History',       sub: 'Storico per ogni riga' },
 ];
@@ -39,6 +41,9 @@ Quando l'utente seleziona un `card_type` nel configuratore:
     - **Formato & Dimensione (`button_size`)**: `1x1` (`136x136px`), `2x2` (`220x220px`) o `full` (100% larghezza).
     - **Azioni `tap_action` e `hold_action`**: `toggle`, `more-info`, `turn_on`, `turn_off`, `call-service` (con campo servizio personalizzato `tap_service` / `hold_service`), `none`.
     - **Visibilità elementi**: toggle per mostrare/nascondere `show_icon`, `show_name` e `show_state`.
+- **Reset Aspetto**: il pulsante `Reset` nell'intestazione della sezione **2. Aspetto** riporta tema, colore accento, sfondo, opacità, bordi, colore dinamico e stile Climate ai valori predefiniti.
+- **Modalità `climate`**: mostra il selettore entità singola filtrato su `domain: climate` e, nella sezione **3. Controlli & Comportamento**, il passo di regolazione (`temp_step`) e i toggle `show_hvac_modes`, `show_fan_mode`, `show_preset_mode`, `show_humidity`.
+- **Modalità `climate-compact`**: mostra l'elenco multi-entità filtrato su `domain: climate` e il passo di regolazione (`temp_step`). Passando a questa modalità, l'editor mantiene solo le entità `climate.*` già presenti nella lista.
 - **Modalità `lights` / `lights-expand`**: mostra l'elenco multi-entità con selettore filtrato su `domain: light`.
 - **Modalità `chart` / `history`**:
   - Sblocca automaticamente il selettore di aggiunta entità su **tutti i domini** di Home Assistant (`sensor.*`, `binary_sensor.*`, `light.*`, `switch.*`, `climate.*`, ecc.).
@@ -81,7 +86,7 @@ sequenceDiagram
 | Proprietà | Tipo | Default | Descrizione |
 |---|---|---|---|
 | `type` | `string` | **Obbligatorio** | `custom:wesmart-card` |
-| `card_type` | `string` | `'light'` | Tipo di card: `'light'`, `'lights'`, `'lights-expand'`, `'button'`, `'chart'`, `'history'`. |
+| `card_type` | `string` | `'light'` | Tipo di card: `'light'`, `'lights'`, `'lights-expand'`, `'button'`, `'chart'`, `'history'`, `'climate'`, `'climate-compact'`. |
 | `color` | `string` | `'#D97757'` | Colore base esadecimale (`#RRGGBB`) per il motore **InfiniteColor**. |
 | `theme` | `string` | `'dark'` | Tema superficie: `'dark'`, `'light'` oppure `'auto'`. |
 | `bg_color` | `string` | `null` *(Auto)* | Colore di sfondo personalizzato (`#RRGGBB`) che sovrascrive lo sfondo predefinito del tema e ricalcola il tono delle superfici interne. |
@@ -118,6 +123,33 @@ sequenceDiagram
 | `tap_service` | `string` | `null` | Servizio da eseguire se `tap_action: 'call-service'` (es. `'scene.turn_on'`). |
 | `hold_service` | `string` | `null` | Servizio da eseguire se `hold_action: 'call-service'` (es. `'script.buonanotte'`). |
 | `dynamic_light_color` | `boolean` | `false` | Adatta il colore del LED angolare e dell'icona al colore reale RGB della lampadina accesa. |
+
+#### Opzioni per `card_type: climate` (Termostato)
+
+| Proprietà | Tipo | Default | Descrizione |
+|---|---|---|---|
+| `entity` | `string` | **Obbligatorio** | Entità `climate.*` (es. `climate.soggiorno`). |
+| `name` | `string` | `null` | Nome personalizzato. |
+| `icon` | `string` | `null` | Icona MDI personalizzata (di default segue l'azione HVAC: riscaldamento, raffreddamento, inattivo). |
+| `temp_step` | `number` | `null` *(Auto)* | Passo dei pulsanti `+ / −` (`0.1`, `0.5`, `1`). Se omesso usa `target_temp_step` dell'entità, altrimenti `0.5` (°C) o `1` (°F). |
+| `show_hvac_modes` | `boolean` | `true` | Mostra le pillole delle modalità HVAC supportate (`off`, `heat`, `cool`, `heat_cool`, `auto`, `dry`, `fan_only`). |
+| `show_fan_mode` | `boolean` | `true` | Mostra le pillole della ventola (solo se l'entità espone `fan_modes`). |
+| `show_preset_mode` | `boolean` | `true` | Mostra le pillole dei preset (solo se l'entità espone `preset_modes`). |
+| `show_humidity` | `boolean` | `true` | Mostra l'umidità attuale (solo se l'entità espone `current_humidity`). |
+| `climate_style` | `string` | `'normal'` | Stile grafico: `'normal'` (pillole e stepper classici) oppure `'console'` (Console Vintage: display LCD incassato, tasti fisici 3D in rilievo con LED d'angolo, tasto di accensione al posto del toggle). Vale anche per `climate-compact`. |
+
+Comportamento: i tocchi ripetuti su `+ / −` aggiornano subito il valore a schermo e vengono inviati con un'unica chiamata `climate.set_temperature` dopo una breve pausa (circa 650 ms). In modalità `heat_cool` la card mostra due target separati (*Heat to* / *Cool to*) e impedisce che il minimo superi il massimo. Il toggle di accensione riattiva l'ultima modalità HVAC usata.
+
+#### Opzioni per `card_type: climate-compact` (Multi-zona)
+
+| Proprietà | Tipo | Default | Descrizione |
+|---|---|---|---|
+| `title` | `string` | `'Climate'` | Titolo mostrato nell'header. |
+| `icon` | `string` | `'mdi:home-thermometer-outline'` | Icona mostrata nell'header. |
+| `entities` | `array` | **Obbligatorio** | Array di stringhe (`climate.id`) o oggetti `{ entity, name, icon }`. |
+| `temp_step` | `number` | `null` *(Auto)* | Passo degli stepper in linea (come per `climate`). |
+
+In modalità `heat_cool` lo stepper della riga sposta l'intero intervallo (minimo e massimo insieme).
 
 #### Opzioni per `card_type: lights` e `card_type: lights-expand` (Multi-Luce)
 
@@ -161,6 +193,8 @@ const CARD_TYPES = [
   { id: 'lights',        mode: 'list',    category: 'Lights',   icon: 'mdi:format-list-bulleted', name: 'Lights',        sub: 'Multi-luce · Toggle rapidi' },
   { id: 'lights-expand', mode: 'expand',  category: 'Lights',   icon: 'mdi:tune-vertical',        name: 'Lights Expand', sub: 'Multi-luce · Slider inline' },
   { id: 'button',        mode: 'button',  category: 'Controls', icon: 'mdi:gesture-tap-button',   name: 'Button Pad',    sub: 'Tasto Mixer 1x1 / 2x2 · LED' },
+  { id: 'climate',         mode: 'climate',         category: 'Climate', icon: 'mdi:thermostat',                name: 'Climate',         sub: 'Termostato · Modalità & Fan' },
+  { id: 'climate-compact', mode: 'climate-compact', category: 'Climate', icon: 'mdi:home-thermometer-outline', name: 'Climate Compact', sub: 'Multi-zona · Step rapidi' },
   { id: 'chart',         mode: 'chart',   category: 'Graphs',   icon: 'mdi:chart-areaspline',     name: 'Chart',         sub: 'Grafico Zoom & Tooltip' },
   { id: 'history',       mode: 'history', category: 'Graphs',   icon: 'mdi:chart-timeline',       name: 'History',       sub: 'Storico per ogni riga' },
 ];
@@ -175,6 +209,9 @@ When the user selects a `card_type` in the configurator:
     - **Button Size (`button_size`)**: `1x1` (`136x136px`), `2x2` (`220x220px`), or `full` (100% width).
     - **Tap (`tap_action`) & Hold (`hold_action`) Actions**: `toggle`, `more-info`, `turn_on`, `turn_off`, `call-service` (with custom `tap_service` / `hold_service` inputs), `none`.
     - **Element Visibility**: toggles for `show_icon`, `show_name`, and `show_state`.
+- **Appearance Reset**: the `Reset` button in the header of section **2. Appearance** restores theme, accent color, background, opacity, borders, dynamic color and Climate style to their defaults.
+- **`climate` mode**: displays the single-entity picker filtered to `domain: climate` and, in section **3. Controls & Behavior**, the temperature step (`temp_step`) plus the `show_hvac_modes`, `show_fan_mode`, `show_preset_mode` and `show_humidity` toggles.
+- **`climate-compact` mode**: displays the multi-entity list manager filtered to `domain: climate` and the temperature step (`temp_step`). When switching to this mode, the editor keeps only the `climate.*` entities already in the list.
 - **`lights` / `lights-expand` modes**: displays the multi-entity list manager with the entity picker filtered to `domain: light`.
 - **`chart` / `history` modes**:
   - Automatically unlocks the entity picker across **all Home Assistant domains** (`sensor.*`, `binary_sensor.*`, `light.*`, `switch.*`, `climate.*`, etc.).
@@ -203,7 +240,7 @@ When the user selects a `card_type` in the configurator:
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `type` | `string` | **Required** | `custom:wesmart-card` |
-| `card_type` | `string` | `'light'` | Card mode: `'light'`, `'lights'`, `'lights-expand'`, `'button'`, `'chart'`, `'history'`. |
+| `card_type` | `string` | `'light'` | Card mode: `'light'`, `'lights'`, `'lights-expand'`, `'button'`, `'chart'`, `'history'`, `'climate'`, `'climate-compact'`. |
 | `color` | `string` | `'#D97757'` | Base HEX color (`#RRGGBB`) for the **InfiniteColor** engine. |
 | `theme` | `string` | `'dark'` | Surface theme: `'dark'`, `'light'`, or `'auto'`. |
 | `bg_color` | `string` | `null` *(Auto)* | Custom background color (`#RRGGBB`) overriding the default theme background and adapting inner surface tones. |
@@ -240,6 +277,33 @@ When the user selects a `card_type` in the configurator:
 | `tap_service` | `string` | `null` | Service to call when `tap_action: 'call-service'` (e.g. `'scene.turn_on'`). |
 | `hold_service` | `string` | `null` | Service to call when `hold_action: 'call-service'` (e.g. `'script.goodnight'`). |
 | `dynamic_light_color` | `boolean` | `false` | Tints the corner LED and icon with the real RGB color of the active bulb. |
+
+#### Options for `card_type: climate` (Thermostat)
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `entity` | `string` | **Required** | A `climate.*` entity (e.g. `climate.living_room`). |
+| `name` | `string` | `null` | Custom display name. |
+| `icon` | `string` | `null` | Custom MDI icon (by default it follows the HVAC action: heating, cooling, idle). |
+| `temp_step` | `number` | `null` *(Auto)* | Step of the `+ / −` buttons (`0.1`, `0.5`, `1`). When omitted, the entity's `target_temp_step` is used, otherwise `0.5` (°C) or `1` (°F). |
+| `show_hvac_modes` | `boolean` | `true` | Shows pills for the supported HVAC modes (`off`, `heat`, `cool`, `heat_cool`, `auto`, `dry`, `fan_only`). |
+| `show_fan_mode` | `boolean` | `true` | Shows fan pills (only if the entity exposes `fan_modes`). |
+| `show_preset_mode` | `boolean` | `true` | Shows preset pills (only if the entity exposes `preset_modes`). |
+| `show_humidity` | `boolean` | `true` | Shows the current humidity (only if the entity exposes `current_humidity`). |
+| `climate_style` | `string` | `'normal'` | Visual style: `'normal'` (classic pills and steppers) or `'console'` (Vintage Console: recessed LCD readout, raised 3D physical keys with corner LEDs, power key instead of the toggle). Also applies to `climate-compact`. |
+
+Behavior: repeated taps on `+ / −` update the displayed value immediately and are sent as a single `climate.set_temperature` call after a short pause (about 650 ms). In `heat_cool` mode the card shows two separate setpoints (*Heat to* / *Cool to*) and keeps the low setpoint below the high one. The power toggle restores the last HVAC mode used.
+
+#### Options for `card_type: climate-compact` (Multi-zone)
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `title` | `string` | `'Climate'` | Header title. |
+| `icon` | `string` | `'mdi:home-thermometer-outline'` | Header icon. |
+| `entities` | `array` | **Required** | Array of entity ID strings (`climate.id`) or objects `{ entity, name, icon }`. |
+| `temp_step` | `number` | `null` *(Auto)* | Step of the inline steppers (same as `climate`). |
+
+In `heat_cool` mode the row stepper shifts the whole range (low and high together).
 
 #### Options for `card_type: lights` & `card_type: lights-expand` (Multi-Light)
 

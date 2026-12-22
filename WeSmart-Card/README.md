@@ -1,4 +1,4 @@
-# WeSmart Card (`wesmart-card.js` v1.4.0-exp) — All-in-One Modular Suite
+# WeSmart Card (`wesmart-card.js` v1.5.1-exp) — All-in-One Modular Suite
 
 **[Italiano](#italiano)** | **[English](#english)**
 
@@ -20,9 +20,9 @@ Dopo aver consolidato il catalogo delle card standalone (nella cartella `cards/`
 
 ---
 
-### Tipi di Card Integrati (`card_type` — v1.4.0-exp)
+### Tipi di Card Integrati (`card_type` — v1.5.1-exp)
 
-Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla finestra di configurazione puoi selezionare tra **6 tipologie**:
+Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla finestra di configurazione puoi selezionare tra **8 tipologie**:
 
 | `card_type` | Nome | Descrizione |
 |---|---|---|
@@ -31,6 +31,8 @@ Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla 
 | **`lights-expand`** | **Lights Expand** | Lista multi-luce espandibile a fisarmonica: cliccando su una riga accesa si apre un pannello animato inline con slider di Luminosità e Temperatura Colore. |
 | **`button`** | **Button Pad (Mixer)** | Tasto fisico da mixer in rilievo 3D (`1x1`, `2x2` o `full`) con **LED luminoso nell'angolo in alto a destra**, compatibile con luci, scene, switch e script, azioni `tap_action` / `hold_action` e visibilità icona/testo/stato personalizzabile. |
 | **`chart`** | **Chart (Grafico)** | Grafico interattivo per 1 o più entità sovrapposte con **scala Y condivisa reale** (`min / mid / max`), **colore personalizzabile per singola entità** (`Auto` o HEX/swatch da GUI), commutazione tra **Valori Puntuali (`raw`)** e **Media Ponderata (`avg`)**, Drag-to-Zoom, Tooltip hover e selettori `1h / 6h / 24h / 7d`. |
+| **`climate`** | **Climate (Termostato)** | Termostato singolo con temperatura attuale e umidità, regolazione del target con `+ / −` (tocchi rapidi raggruppati in un'unica chiamata), doppio target per la modalità `heat_cool` (*Heat to* / *Cool to*), pillole HVAC, Ventola e Preset. Bagliore arancione in riscaldamento e blu in raffreddamento. Stile selezionabile: `normal` oppure `console` (Console Vintage con display LCD e tasti fisici con LED). |
+| **`climate-compact`** | **Climate Compact (Multi-zona)** | Lista compatta di più termostati: per ogni zona stato attuale, temperatura corrente e stepper del target in linea; riepilogo zone attive nell'header e *More Info* al tocco sulla riga. |
 | **`history`** | **History (Storico)** | Lista storica multi-entità dove ogni riga ha il proprio mini-grafico dedicato e colore personalizzabile (curva SVG con `Media · min–max` per sensori numerici, barra timeline con `Attivo X%` per entità binarie). |
 
 ---
@@ -45,7 +47,7 @@ Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla 
 | **Button Pad (Mixer)** | Disponibile (`v1.4-exp`) | Tasto fisico 3D `1x1` / `2x2` / `full`, LED angolare in alto a destra, `tap_action` & `hold_action`, compatibile con luci, scene, switch e script |
 | **Chart (Grafico)** | Disponibile (`v1.2+`) | Qualsiasi sensore, scala Y condivisa, calcolo Puntuali/Media, colore per entità da GUI, Drag-to-Zoom, Tooltip, `1h/6h/24h/7d` |
 | **History (Storico)** | Disponibile (`v1.2+`) | Mini-grafico linea o barra timeline per riga con colore per entità e statistiche `Media · min–max` / `Attivo %` |
-| **Climate & Compact** | In arrivo | Termostato singolo e multi-zona con configurazione visuale HVAC e step temperatura |
+| **Climate & Compact** | Disponibile (`v1.5-exp`) | Termostato singolo e multi-zona, range `heat_cool`, pillole HVAC / Ventola / Preset, step temperatura configurabile da GUI |
 | **Sensors & Battery** | In arrivo | Soglie alert visuali, display lineare/circolare/icona da GUI |
 | **Doors & Switches** | In arrivo | Sensori porte/finestre e interruttori multi-entità con icone dinamiche |
 | **Buttons Bar & Grid** | In arrivo | Creazione visuale di pulsanti rapidi, scene e chiamate servizio |
@@ -93,9 +95,9 @@ After consolidating the standalone card catalog (in `cards/`) and the **Infinite
 
 ---
 
-### Integrated Card Types (`card_type` — v1.4.0-exp)
+### Integrated Card Types (`card_type` — v1.5.1-exp)
 
-When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector in the configuration dialog lets you choose among **6 card types**:
+When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector in the configuration dialog lets you choose among **8 card types**:
 
 | `card_type` | Name | Description |
 |---|---|---|
@@ -104,6 +106,8 @@ When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector i
 | **`lights-expand`** | **Lights Expand** | Expandable accordion multi-light list: clicking an active row expands an animated inline panel with Brightness and Color Temperature sliders. |
 | **`button`** | **Button Pad (Mixer)** | Tactile 3D mixer button (`1x1`, `2x2`, or `full`) with a **recessed top-right corner LED**, compatible with lights, scenes, switches, and scripts, configurable `tap_action` / `hold_action`, and toggleable icon/name/state visibility. |
 | **`chart`** | **Chart** | Interactive chart for 1 or multiple overlaid entities featuring a **true shared Y-axis scale** (`min / mid / max`), **per-entity custom colors** (`Auto` or HEX/swatch picker in GUI), **Raw (`raw`) vs Time-Weighted Average (`avg`)** calculation modes, Drag-to-Zoom, hover Tooltip, and `1h / 6h / 24h / 7d` range pills. |
+| **`climate`** | **Climate (Thermostat)** | Single thermostat with current temperature and humidity, `+ / −` target stepper (rapid taps are merged into a single service call), dual setpoints for `heat_cool` mode (*Heat to* / *Cool to*), and HVAC, Fan and Preset pills. Orange glow while heating, blue while cooling. Selectable style: `normal` or `console` (Vintage Console with LCD readout and physical LED keys). |
+| **`climate-compact`** | **Climate Compact (Multi-zone)** | Compact list of multiple thermostats: per-zone status, current temperature and inline target stepper; active-zone summary in the header and *More Info* on row tap. |
 | **`history`** | **History** | Multi-entity history list where each row displays its own dedicated mini-graph and custom color (SVG area curve with `Average · min–max` for numeric sensors, timeline bar with `Active X%` for binary entities). |
 
 ---
@@ -118,7 +122,7 @@ When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector i
 | **Button Pad (Mixer)** | Available (`v1.4-exp`) | 3D physical mixer button (`1x1` / `2x2` / `full`), top-right corner LED, `tap_action` & `hold_action`, supports lights, scenes, switches, and scripts |
 | **Chart** | Available (`v1.2+`) | Any sensor domain, shared Y-scale, Raw/Average calculation, per-entity color picker, Drag-to-Zoom, Tooltip, `1h/6h/24h/7d` |
 | **History** | Available (`v1.2+`) | Per-row SVG line chart or binary timeline bar with custom entity colors & `Avg · min–max` / `Active %` stats |
-| **Climate & Compact** | Upcoming | Single and multi-zone thermostat with visual HVAC and temperature step configuration |
+| **Climate & Compact** | Available (`v1.5-exp`) | Single and multi-zone thermostat, `heat_cool` range, HVAC / Fan / Preset pills, temperature step configurable from the GUI |
 | **Sensors & Battery** | Upcoming | Visual alert thresholds, linear/circular/icon display modes from GUI |
 | **Doors & Switches** | Upcoming | Door/window binary sensors and multi-entity switches with dynamic icons |
 | **Buttons Bar & Grid** | Upcoming | Visual builder for quick action buttons, scenes, and service calls |

@@ -7,14 +7,17 @@
  *   - 'lights-expand' (alias 'expand') : Multi-entity light list with animated inline brightness & CT sliders
  *   - 'chart'                          : Interactive single/multi-entity chart with drag-to-zoom, tooltip & time pills
  *   - 'history'                        : Multi-entity history card with per-row SVG line chart or binary timeline bar
+ *   - 'button'                         : Tactile mixer button pad (1x1 / 2x2 / full) with corner LED
+ *   - 'climate'         (alias 'thermostat')   : Single thermostat with target stepper, heat_cool range, HVAC / fan / preset pills
+ *   - 'climate-compact' (alias 'climate-list') : Multi-zone compact climate list with inline target steppers
  * Infinite Color Engine: full palette derived from a single base color (#D97757 default).
- * Version: 1.3.0
+ * Version: 1.5.1-exp
  */
 
 (() => {
   'use strict';
 
-  const CARD_VERSION = '1.4.0-exp';
+  const CARD_VERSION = '1.5.1-exp';
 
   const HOURS_OPTIONS = [1, 6, 24, 168];
   const HOURS_LABELS  = { 1: '1h', 6: '6h', 24: '24h', 168: '7d' };
@@ -42,6 +45,8 @@
     { id: 'lights',        mode: 'list',    category: 'Lights',   icon: 'mdi:format-list-bulleted', name: 'Lights',        sub: 'Multi-luce · Toggle rapidi' },
     { id: 'lights-expand', mode: 'expand',  category: 'Lights',   icon: 'mdi:tune-vertical',        name: 'Lights Expand', sub: 'Multi-luce · Slider inline' },
     { id: 'button',        mode: 'button',  category: 'Controls', icon: 'mdi:gesture-tap-button',   name: 'Button Pad',    sub: 'Tasto Mixer 1x1 / 2x2 · LED' },
+    { id: 'climate',         mode: 'climate',         category: 'Climate', icon: 'mdi:thermostat',     name: 'Climate',         sub: 'Termostato · Modalità & Fan' },
+    { id: 'climate-compact', mode: 'climate-compact', category: 'Climate', icon: 'mdi:home-thermometer-outline', name: 'Climate Compact', sub: 'Multi-zona · Step rapidi' },
     { id: 'chart',         mode: 'chart',   category: 'Graphs',   icon: 'mdi:chart-areaspline',     name: 'Chart',         sub: 'Grafico Zoom & Tooltip' },
     { id: 'history',       mode: 'history', category: 'Graphs',   icon: 'mdi:chart-timeline',       name: 'History',       sub: 'Storico per ogni riga' },
   ];
@@ -55,6 +60,8 @@
     if (t === 'button' || t === 'pad' || t === 'switch') return 'button';
     if (t === 'chart' || t === 'graph') return 'chart';
     if (t === 'history') return 'history';
+    if (t === 'climate' || t === 'thermostat') return 'climate';
+    if (t === 'climate-compact' || t === 'climate_compact' || t === 'climate-list') return 'climate-compact';
     return null;
   }
 
@@ -64,8 +71,32 @@
     if (mode === 'button') return 'button';
     if (mode === 'chart') return 'chart';
     if (mode === 'history') return 'history';
+    if (mode === 'climate') return 'climate';
+    if (mode === 'climate-compact') return 'climate-compact';
     return 'light';
   }
+
+  // ─── Climate (HVAC) Labels & Icons ───────────────────────────────────────────
+  const HVAC_MODES = {
+    off:       { icon: 'mdi:power',             label: 'Off'   },
+    heat:      { icon: 'mdi:fire',              label: 'Heat'  },
+    cool:      { icon: 'mdi:snowflake',         label: 'Cool'  },
+    heat_cool: { icon: 'mdi:sun-snowflake-variant', label: 'Range' },
+    auto:      { icon: 'mdi:thermostat-auto',   label: 'Auto'  },
+    dry:       { icon: 'mdi:water-percent',     label: 'Dry'   },
+    fan_only:  { icon: 'mdi:fan',               label: 'Fan'   },
+  };
+
+  const HVAC_ACTIONS = {
+    heating:     { icon: 'mdi:fire',              label: 'Heating'    },
+    cooling:     { icon: 'mdi:snowflake',         label: 'Cooling'    },
+    drying:      { icon: 'mdi:water-percent',     label: 'Drying'     },
+    fan:         { icon: 'mdi:fan',               label: 'Fan'        },
+    preheating:  { icon: 'mdi:fire',              label: 'Preheating' },
+    defrosting:  { icon: 'mdi:snowflake-melt',    label: 'Defrosting' },
+    idle:        { icon: 'mdi:thermostat',        label: 'Idle'       },
+    off:         { icon: 'mdi:thermostat-off',    label: 'Off'        },
+  };
 
   const PRESET_COLORS = [
     { hex: '#D97757', name: 'WeSmart Orange (Default)' },
@@ -86,6 +117,11 @@
     --radius-sm: 12px;
     --radius-xs: 8px;
     --transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    --cool:        #60B4D8;
+    --cool-soft:   rgba(96, 180, 216, 0.12);
+    --cool-glow:   rgba(96, 180, 216, 0.25);
+    --cool-border: rgba(96, 180, 216, 0.32);
+    --cool-row:    rgba(96, 180, 216, 0.06);
     display: block;
     font-family: -apple-system, 'Söhne', 'Inter', BlinkMacSystemFont, sans-serif;
   }
@@ -856,6 +892,386 @@
   .card.mode-button.btn-active .mixer-state {
     color: var(--accent);
   }
+
+  /* ── 7. Climate Mode (mode-climate) ── */
+  .card.mode-climate,
+  .card.mode-climate-compact {
+    --clim:        var(--accent);
+    --clim-soft:   var(--accent-soft);
+    --clim-glow:   var(--accent-glow);
+    --clim-border: var(--accent-border);
+  }
+  .card.mode-climate { padding: 20px; }
+  .card.mode-climate.tone-cool {
+    --clim:        var(--cool);
+    --clim-soft:   var(--cool-soft);
+    --clim-glow:   var(--cool-glow);
+    --clim-border: var(--cool-border);
+  }
+  .card.mode-climate::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 50% at 50% -10%, var(--clim-soft), transparent);
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    pointer-events: none;
+  }
+  .card.mode-climate.clim-active::before { opacity: 1; }
+  .card.mode-climate.no-bg::before { display: none; }
+  @keyframes clim-pulse {
+    0%, 100% { box-shadow: var(--shadow), 0 0 50px var(--clim-glow); }
+    50%       { box-shadow: var(--shadow), 0 0 78px var(--clim-glow); }
+  }
+  .card.mode-climate.clim-active:not(.no-border) {
+    border-color: var(--clim-border);
+    animation: clim-pulse 3s ease-in-out infinite;
+  }
+  .card.mode-climate.clim-active .icon-wrapper {
+    background: var(--clim-soft);
+    border-color: var(--clim-border);
+    box-shadow: 0 0 16px var(--clim-glow);
+  }
+  .card.mode-climate.clim-active .icon-wrapper ha-icon { color: var(--clim); }
+  .card.mode-climate.clim-active .state-dot { background: var(--clim); box-shadow: 0 0 6px var(--clim); }
+  .card.mode-climate .icon-wrapper { cursor: pointer; }
+
+  .clim-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 0 18px;
+    position: relative;
+    z-index: 1;
+  }
+  .clim-readout { display: flex; flex-direction: column; align-items: center; }
+  .clim-cur-label, .clim-target-label {
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+  }
+  .clim-cur-label { margin-bottom: 4px; }
+  .clim-target-label { margin-top: 3px; letter-spacing: 0.08em; }
+  .clim-cur {
+    font-size: 60px;
+    font-weight: 200;
+    color: var(--text);
+    letter-spacing: -0.04em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .clim-cur-unit { font-size: 22px; font-weight: 300; color: var(--text-muted); vertical-align: top; margin-left: 2px; }
+  .clim-meta { display: flex; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--text-dim); }
+  .clim-meta span { display: inline-flex; align-items: center; gap: 3px; }
+  .clim-meta ha-icon { --mdc-icon-size: 13px; }
+  .clim-targets { display: flex; justify-content: center; gap: 22px; margin-top: 16px; transition: opacity 0.3s ease; }
+  .clim-targets.is-off { opacity: 0.4; pointer-events: none; }
+  .clim-stepper { display: flex; align-items: center; gap: 16px; }
+  .clim-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-xs);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: var(--transition);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .clim-btn:hover { background: var(--clim-soft); border-color: var(--clim-border); color: var(--clim); }
+  .clim-btn:active { transform: scale(0.92); }
+  .clim-btn ha-icon { --mdc-icon-size: 18px; }
+  .clim-target-wrap { text-align: center; min-width: 74px; }
+  .clim-target {
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--clim);
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.3s ease, opacity 0.2s ease;
+  }
+  .clim-target.pending { opacity: 0.65; }
+  .clim-targets.range { gap: 14px; }
+  .clim-targets.range .clim-stepper { gap: 8px; }
+  .clim-targets.range .clim-btn { width: 32px; height: 32px; }
+  .clim-targets.range .clim-target { font-size: 22px; }
+  .clim-targets.range .clim-target-wrap { min-width: 58px; }
+  .clim-targets.range .clim-target.lo { color: var(--accent); }
+  .clim-targets.range .clim-target.hi { color: var(--cool); }
+
+  .clim-controls { display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 1; }
+  .clim-section { display: flex; flex-direction: column; gap: 8px; transition: opacity 0.3s ease; }
+  .clim-section.is-off { opacity: 0.4; pointer-events: none; }
+  .clim-section-label {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+  }
+  .clim-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .clim-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .clim-pill ha-icon { --mdc-icon-size: 13px; margin-left: -3px; }
+  .clim-pill:hover { border-color: var(--accent-border); color: var(--text); }
+  .clim-pill.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+  .clim-pill.active[data-hvac="cool"] { background: var(--cool-soft); border-color: var(--cool-border); color: var(--cool); }
+  .clim-pill.active[data-hvac="off"]  { background: var(--surface); border-color: var(--text-dim); color: var(--text); }
+
+  /* ── 8. Climate Compact Mode (mode-climate-compact) ── */
+  .cc-list { display: flex; flex-direction: column; gap: 2px; }
+  .cc-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 8px 9px 6px;
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+    transition: background 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cc-row:hover { background: var(--row-hover); }
+  .cc-row.unavailable { opacity: 0.38; }
+  .cc-row.unavailable .cc-stepper { pointer-events: none; }
+  .cc-row.heating { background: var(--row-active); }
+  .cc-row.cooling { background: var(--cool-row); }
+  .cc-row.heating .row-icon { background: var(--accent-soft); border-color: var(--accent-border); }
+  .cc-row.cooling .row-icon { background: var(--cool-soft); border-color: var(--cool-border); }
+  .cc-row.heating .row-icon ha-icon, .cc-row.heating .row-state { color: var(--accent); }
+  .cc-row.cooling .row-icon ha-icon, .cc-row.cooling .row-state { color: var(--cool); }
+  .cc-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .cc-current {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--surface);
+    padding: 2px 8px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    min-width: 44px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .cc-stepper {
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    overflow: hidden;
+    transition: opacity 0.25s ease;
+  }
+  .cc-stepper.is-off { opacity: 0.35; pointer-events: none; }
+  .cc-step {
+    width: 28px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-muted);
+    border: none;
+    background: transparent;
+    transition: background 0.2s ease, color 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cc-step:hover { background: var(--accent-soft); color: var(--accent); }
+  .cc-step:active { transform: scale(0.9); }
+  .cc-step ha-icon { --mdc-icon-size: 16px; }
+  .cc-target {
+    min-width: 46px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    transition: opacity 0.2s ease;
+  }
+  .cc-target.range { font-size: 12px; min-width: 72px; }
+  .cc-target.pending { opacity: 0.6; }
+  .cc-unit { font-size: 10px; font-weight: 400; opacity: 0.6; margin-left: 1px; }
+
+  /* ── 9. Climate Console Style (climate_style: console) — physical mixer-desk look ── */
+  .clim-power-key, .key-led { display: none; }
+  .card.style-console .toggle-switch { display: none; }
+  .card.style-console::before { display: none; }
+
+  .card.style-console .clim-power-key,
+  .card.style-console .clim-btn,
+  .card.style-console .clim-pill,
+  .card.style-console .cc-step {
+    position: relative;
+    background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    color: var(--text-muted);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.16),
+      inset 0 -3px 0 rgba(0, 0, 0, 0.45),
+      0 3px 8px rgba(0, 0, 0, 0.40),
+      0 0 0 3px rgba(0, 0, 0, 0.30);
+    transition: transform 0.09s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  .card.style-console .clim-power-key:active,
+  .card.style-console .clim-btn:active,
+  .card.style-console .clim-pill:active,
+  .card.style-console .cc-step:active,
+  .card.style-console .clim-pill.active {
+    transform: translateY(2px);
+    box-shadow:
+      inset 0 2px 4px rgba(0, 0, 0, 0.45),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.30),
+      0 1px 2px rgba(0, 0, 0, 0.35),
+      0 0 0 3px rgba(0, 0, 0, 0.30);
+  }
+  .card.style-console .clim-btn:hover,
+  .card.style-console .clim-pill:hover,
+  .card.style-console .cc-step:hover { color: var(--text); background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%); }
+
+  /* Recessed corner LED */
+  .card.style-console .key-led {
+    display: block;
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.55), 0 0 0 1.5px rgba(0, 0, 0, 0.45);
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card.style-console .clim-pill.active .key-led,
+  .card.style-console .clim-power-key.on .key-led {
+    background: var(--led, var(--accent));
+    box-shadow: 0 0 4px var(--led, var(--accent)), 0 0 10px var(--led, var(--accent)), inset 0 0 1.5px #fff;
+  }
+  .card.style-console .clim-pill.active { --led: var(--accent); }
+  .card.style-console .clim-pill.active[data-hvac="cool"] { --led: var(--cool); }
+  .card.style-console .clim-pill.active[data-hvac="off"]  { --led: #E5484D; }
+  .card.style-console .clim-power-key.on { --led: var(--clim); }
+
+  /* Power key replaces the toggle */
+  .card.style-console .clim-power-key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 40px;
+    border-radius: 10px;
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card.style-console .clim-power-key ha-icon { --mdc-icon-size: 18px; }
+  .card.style-console .clim-power-key.on { color: var(--clim); }
+
+  /* LCD readout */
+  .card.style-console .clim-display { padding-bottom: 16px; }
+  .card.style-console .clim-readout {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 12px 14px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.45);
+    box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  .card.style-console .clim-cur,
+  .card.style-console .clim-target,
+  .card.style-console .cc-target,
+  .card.style-console .cc-current {
+    font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+    letter-spacing: -0.01em;
+  }
+  .card.style-console .clim-cur {
+    font-size: 52px;
+    font-weight: 400;
+    color: var(--clim);
+    text-shadow: 0 0 10px var(--clim-glow), 0 0 22px var(--clim-glow);
+  }
+  .card.style-console .clim-cur-unit { color: var(--clim); opacity: 0.7; font-size: 18px; }
+  .card.style-console .clim-cur-label,
+  .card.style-console .clim-meta { color: hsla(0, 0%, 100%, 0.38); }
+  .card.style-console .clim-target-wrap {
+    padding: 6px 10px 5px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.45);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  .card.style-console .clim-target { font-weight: 500; text-shadow: 0 0 8px var(--clim-glow); }
+  .card.style-console .clim-targets.range .clim-target.lo { text-shadow: 0 0 8px var(--accent-glow); }
+  .card.style-console .clim-targets.range .clim-target.hi { text-shadow: 0 0 8px var(--cool-glow); }
+  .card.style-console .clim-target-label { color: hsla(0, 0%, 100%, 0.38); }
+  .card.style-console .clim-btn { width: 44px; height: 40px; border-radius: 10px; }
+  .card.style-console .clim-targets.range .clim-btn { width: 36px; height: 36px; }
+
+  /* Mode / Fan / Preset as a bank of latching keys */
+  .card.style-console .clim-pills {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+    gap: 10px;
+    padding: 4px 3px 3px;
+  }
+  .card.style-console .clim-pill {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 40px;
+    padding: 8px 6px 6px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .card.style-console #clim-hvac-row .clim-pill { min-height: 56px; }
+  .card.style-console .clim-pill ha-icon { --mdc-icon-size: 18px; margin: 0; }
+  .card.style-console .clim-pill.active { border-color: rgba(255, 255, 255, 0.10); color: var(--led); }
+  .card.style-console .clim-pill.active[data-hvac="off"] { color: var(--text); }
+
+  /* Compact console: keycap steppers + mini LCDs */
+  .card.mode-climate-compact.style-console .cc-stepper {
+    background: transparent;
+    border: none;
+    overflow: visible;
+    gap: 8px;
+    padding: 3px;
+  }
+  .card.mode-climate-compact.style-console .cc-step { width: 30px; height: 30px; border-radius: 8px; }
+  .card.mode-climate-compact.style-console .cc-target,
+  .card.mode-climate-compact.style-console .cc-current {
+    padding: 4px 6px;
+    border-radius: 7px;
+    border: none;
+    background: rgba(0, 0, 0, 0.45);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.05);
+    font-weight: 500;
+  }
+  .card.mode-climate-compact.style-console .cc-target { color: var(--accent); text-shadow: 0 0 8px var(--accent-glow); }
+  .card.mode-climate-compact.style-console .cc-row.cooling .cc-target { color: var(--cool); text-shadow: 0 0 8px var(--cool-glow); }
+  .card.mode-climate-compact.style-console .cc-current { color: hsla(0, 0%, 100%, 0.6); }
   `;
 
   // ─── Unified All-in-One Custom Element (WeSmartCard) ─────────────────────────
@@ -881,6 +1297,8 @@
       this._zoomRange  = null;
       this._uid        = Math.random().toString(36).slice(2, 8);
       this._lastHistKey = '';
+      this._climPending = {};
+      this._climSig     = {};
     }
 
     static getConfigElement() {
@@ -945,9 +1363,16 @@
         show_grid:           false,
         zoom:                true,
         aggregation:         'raw',
+        show_hvac_modes:     true,
+        show_fan_mode:       true,
+        show_preset_mode:    true,
+        show_humidity:       true,
+        temp_step:           null,
+        climate_style:       'normal',
         entities:            [],
         ...config,
       };
+      this._climSig = {};
       this._hours = Number(this._config.hours) || 24;
       this._aggregation = this._config.aggregation === 'avg' ? 'avg' : 'raw';
       const rawEntities = Array.isArray(this._config.entities) && this._config.entities.length > 0
@@ -980,6 +1405,8 @@
       if (m === 'single')  return 3;
       if (m === 'chart')   return 4 + Math.ceil(this._entities.length * 0.7);
       if (m === 'history') return 2 + Math.ceil(this._entities.length * 1.5);
+      if (m === 'climate') return 6;
+      if (m === 'climate-compact') return 2 + Math.ceil(this._entities.length * 0.9);
       return 1 + Math.ceil((this._entities.length * 52 + 100) / 50);
     }
 
@@ -993,6 +1420,7 @@
     }
 
     disconnectedCallback() {
+      Object.values(this._climPending || {}).forEach(p => p?.timer && clearTimeout(p.timer));
       if (this._mqHandler) {
         window.matchMedia('(prefers-color-scheme: light)').removeEventListener('change', this._mqHandler);
         this._mqHandler = null;
@@ -1198,14 +1626,16 @@
       shadow.appendChild(style);
 
       const mode = this._mode;
+      this._climSig = {};
       const rawOp = (this._config.bg_opacity !== undefined && this._config.bg_opacity !== null)
         ? Number(this._config.bg_opacity)
         : 100;
       const bgOpacity = this._clamp(Number.isFinite(rawOp) ? rawOp : 100, 0, 100);
       const hasBorder = this._config.show_border !== false && bgOpacity > 0;
       const btnSizeCls = mode === 'button' ? ` size-${this._config.button_size || '1x1'}` : '';
+      const climStyleCls = (mode === 'climate' || mode === 'climate-compact') && this._config.climate_style === 'console' ? ' style-console' : '';
       this._card = document.createElement('div');
-      this._card.className = `card mode-${mode}${btnSizeCls}${bgOpacity <= 0 ? ' no-bg' : ''}${!hasBorder ? ' no-border' : ''}`;
+      this._card.className = `card mode-${mode}${btnSizeCls}${climStyleCls}${bgOpacity <= 0 ? ' no-bg' : ''}${!hasBorder ? ' no-border' : ''}`;
 
       if (mode === 'single') {
         this._card.innerHTML = this._getSingleHTML();
@@ -1231,6 +1661,14 @@
         this._card.innerHTML = this._getHistoryHTML();
         shadow.appendChild(this._card);
         this._bindHistoryEvents();
+      } else if (mode === 'climate') {
+        this._card.innerHTML = this._getClimateHTML();
+        shadow.appendChild(this._card);
+        this._bindClimateEvents();
+      } else if (mode === 'climate-compact') {
+        this._card.innerHTML = this._getClimateCompactHTML();
+        shadow.appendChild(this._card);
+        this._bindClimateCompactEvents();
       }
 
       this._updateState();
@@ -2901,6 +3339,536 @@
       }
     }
 
+    // ── 7. CLIMATE (THERMOSTAT) MODE HTML & LOGIC ───────────────────────────────
+
+    _climUnit() {
+      return this._hass?.config?.unit_system?.temperature || '°C';
+    }
+
+    _climFmt(v) {
+      const n = parseFloat(v);
+      if (!Number.isFinite(n)) return '—';
+      return Number.isInteger(n) ? String(n) : n.toFixed(1);
+    }
+
+    _climStepSize(attrs) {
+      const cfgStep = Number(this._config.temp_step);
+      if (Number.isFinite(cfgStep) && cfgStep > 0) return cfgStep;
+      const attrStep = Number(attrs?.target_temp_step);
+      if (Number.isFinite(attrStep) && attrStep > 0) return attrStep;
+      return this._climUnit() === '°F' ? 1 : 0.5;
+    }
+
+    // Returns the optimistic (pending) target if a change is queued, otherwise the real attribute.
+    _climTarget(entityId, key, attrs) {
+      const p = this._climPending[entityId];
+      if (p && p.values[key] != null) {
+        const real = Number(attrs?.[key]);
+        const confirmed = p.sentAt && Number.isFinite(real) && Math.abs(real - p.values[key]) < 0.01;
+        const expired   = p.sentAt && Date.now() - p.sentAt > 5000;
+        if (!confirmed && !expired) return { value: p.values[key], pending: true };
+        delete p.values[key];
+        if (!Object.keys(p.values).length) delete this._climPending[entityId];
+      }
+      return { value: attrs?.[key], pending: false };
+    }
+
+    _climStep(entityId, key, dir) {
+      if (!this._hass) return;
+      const stateObj = this._hass.states[entityId];
+      if (!stateObj || stateObj.state === 'unavailable') return;
+      const attrs = stateObj.attributes || {};
+      const base  = Number(this._climTarget(entityId, key, attrs).value);
+      if (!Number.isFinite(base)) return;
+      const step = this._climStepSize(attrs);
+      let next = Math.round((base + dir * step) * 100) / 100;
+      if (Number.isFinite(Number(attrs.min_temp))) next = Math.max(Number(attrs.min_temp), next);
+      if (Number.isFinite(Number(attrs.max_temp))) next = Math.min(Number(attrs.max_temp), next);
+      // Keep heat_cool range consistent (low must stay below high)
+      if (key === 'target_temp_low') {
+        const hi = Number(this._climTarget(entityId, 'target_temp_high', attrs).value);
+        if (Number.isFinite(hi)) next = Math.min(next, hi - step);
+      } else if (key === 'target_temp_high') {
+        const lo = Number(this._climTarget(entityId, 'target_temp_low', attrs).value);
+        if (Number.isFinite(lo)) next = Math.max(next, lo + step);
+      }
+      if (next === base) return;
+      this._climQueue(entityId, key, next);
+    }
+
+    // Debounced set_temperature: repeated taps are merged into a single service call.
+    _climQueue(entityId, key, value) {
+      const p = this._climPending[entityId] || (this._climPending[entityId] = { values: {}, timer: null, sentAt: null });
+      p.values[key] = value;
+      p.sentAt = null;
+      if (p.timer) clearTimeout(p.timer);
+      p.timer = setTimeout(() => {
+        p.timer = null;
+        const st = this._hass?.states?.[entityId];
+        if (!st) return;
+        const a    = st.attributes || {};
+        const data = { entity_id: entityId };
+        if (p.values.temperature != null) data.temperature = p.values.temperature;
+        if (p.values.target_temp_low != null || p.values.target_temp_high != null) {
+          data.target_temp_low  = p.values.target_temp_low  ?? a.target_temp_low;
+          data.target_temp_high = p.values.target_temp_high ?? a.target_temp_high;
+        }
+        this._hass.callService('climate', 'set_temperature', data);
+        p.sentAt = Date.now();
+      }, 650);
+      this._updateState();
+    }
+
+    _climTogglePower(entityId) {
+      if (!this._hass || !entityId) return;
+      const stateObj = this._hass.states[entityId];
+      if (!stateObj || stateObj.state === 'unavailable') return;
+      if (stateObj.state === 'off') {
+        const modes = stateObj.attributes?.hvac_modes || [];
+        const last  = this._climLastMode?.[entityId];
+        const next  = (last && modes.includes(last)) ? last : (modes.find(m => m !== 'off') || 'heat');
+        this._hass.callService('climate', 'set_hvac_mode', { entity_id: entityId, hvac_mode: next });
+      } else {
+        this._hass.callService('climate', 'turn_off', { entity_id: entityId });
+      }
+    }
+
+    _climStatusLabel(stateObj) {
+      const mode   = stateObj.state;
+      const action = stateObj.attributes?.hvac_action;
+      if (mode === 'unavailable') return 'Unavailable';
+      if (mode === 'off') return 'Off';
+      if (action && HVAC_ACTIONS[action]) return HVAC_ACTIONS[action].label;
+      return HVAC_MODES[mode]?.label || this._climPretty(mode);
+    }
+
+    _climPretty(v) {
+      const t = String(v ?? '').replace(/_/g, ' ');
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }
+
+    _getClimateHTML() {
+      return `
+      <div class="header">
+        <div class="entity-info">
+          <div class="icon-wrapper" id="clim-icon-btn" title="Dettagli">
+            <ha-icon id="entity-icon" icon="mdi:thermostat"></ha-icon>
+          </div>
+          <div class="entity-details">
+            <div class="entity-name" id="entity-name">—</div>
+            <div class="entity-state">
+              <span class="state-dot"></span>
+              <span id="state-text">—</span>
+            </div>
+          </div>
+        </div>
+        <label class="toggle-switch" id="toggle">
+          <input type="checkbox" id="toggle-input">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+        <button type="button" class="clim-power-key" id="power-key" aria-label="Power">
+          <span class="key-led"></span>
+          <ha-icon icon="mdi:power"></ha-icon>
+        </button>
+      </div>
+
+      <div class="clim-display">
+        <div class="clim-readout">
+          <div class="clim-cur-label">Current</div>
+          <div class="clim-cur"><span id="clim-cur">—</span><span class="clim-cur-unit" id="clim-cur-unit">°</span></div>
+          <div class="clim-meta" id="clim-meta" style="display:none">
+            <span id="clim-hum" style="display:none"><ha-icon icon="mdi:water-percent"></ha-icon><span id="clim-hum-val">—</span></span>
+          </div>
+        </div>
+
+        <div class="clim-targets" id="clim-single">
+          <div class="clim-stepper">
+            <button type="button" class="clim-btn" data-key="temperature" data-dir="-1" aria-label="Decrease temperature"><ha-icon icon="mdi:minus"></ha-icon></button>
+            <div class="clim-target-wrap">
+              <div class="clim-target" id="clim-target">—</div>
+              <div class="clim-target-label">Target</div>
+            </div>
+            <button type="button" class="clim-btn" data-key="temperature" data-dir="1" aria-label="Increase temperature"><ha-icon icon="mdi:plus"></ha-icon></button>
+          </div>
+        </div>
+
+        <div class="clim-targets range" id="clim-range" style="display:none">
+          <div class="clim-stepper">
+            <button type="button" class="clim-btn" data-key="target_temp_low" data-dir="-1" aria-label="Decrease low"><ha-icon icon="mdi:minus"></ha-icon></button>
+            <div class="clim-target-wrap">
+              <div class="clim-target lo" id="clim-lo">—</div>
+              <div class="clim-target-label">Heat to</div>
+            </div>
+            <button type="button" class="clim-btn" data-key="target_temp_low" data-dir="1" aria-label="Increase low"><ha-icon icon="mdi:plus"></ha-icon></button>
+          </div>
+          <div class="clim-stepper">
+            <button type="button" class="clim-btn" data-key="target_temp_high" data-dir="-1" aria-label="Decrease high"><ha-icon icon="mdi:minus"></ha-icon></button>
+            <div class="clim-target-wrap">
+              <div class="clim-target hi" id="clim-hi">—</div>
+              <div class="clim-target-label">Cool to</div>
+            </div>
+            <button type="button" class="clim-btn" data-key="target_temp_high" data-dir="1" aria-label="Increase high"><ha-icon icon="mdi:plus"></ha-icon></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="clim-controls">
+        <div class="clim-section" id="clim-hvac-sec" style="display:none">
+          <div class="clim-section-label">Mode</div>
+          <div class="clim-pills" id="clim-hvac-row"></div>
+        </div>
+        <div class="clim-section" id="clim-fan-sec" style="display:none">
+          <div class="clim-section-label">Fan</div>
+          <div class="clim-pills" id="clim-fan-row"></div>
+        </div>
+        <div class="clim-section" id="clim-preset-sec" style="display:none">
+          <div class="clim-section-label">Preset</div>
+          <div class="clim-pills" id="clim-preset-row"></div>
+        </div>
+      </div>
+
+      <div class="footer" style="${this._config.show_footer === false ? 'display:none' : ''}">
+        <div class="footer-info">
+          <ha-icon icon="mdi:home"></ha-icon>
+          <span id="footer-text">—</span>
+        </div>
+        <div class="brand-mark">${this._brandSVG()}<span>WeSmart</span></div>
+      </div>
+
+      <div class="unavailable-overlay" id="unavailable-overlay" style="display:none">
+        <ha-icon icon="mdi:lan-disconnect"></ha-icon>
+        <span>Unavailable</span>
+      </div>
+    `;
+    }
+
+    // Rebuilds a pill row only when its option list changes, then just toggles the active pill.
+    _climSyncPills(rowSel, attr, options, active, labelFn, iconFn) {
+      const row = this._q(rowSel);
+      if (!row) return;
+      const sig = options.join('|');
+      if (this._climSig[rowSel] !== sig) {
+        this._climSig[rowSel] = sig;
+        row.innerHTML = options.map(opt => {
+          const icon = iconFn ? iconFn(opt) : null;
+          return `<button type="button" class="clim-pill" data-${attr}="${opt}"><span class="key-led"></span>${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ''}<span class="pill-label"></span></button>`;
+        }).join('');
+        row.querySelectorAll('.clim-pill').forEach((el, i) => { el.querySelector('.pill-label').textContent = labelFn(options[i]); });
+      }
+      row.querySelectorAll('.clim-pill').forEach(el => el.classList.toggle('active', el.dataset[attr] === active));
+    }
+
+    _updateClimateState() {
+      if (!this._card) return;
+      const c        = this._config;
+      const entityId = c.entity;
+      const nameEl   = this._q('#entity-name');
+      const stateEl  = this._q('#state-text');
+      const iconEl   = this._q('#entity-icon');
+
+      if (!entityId) {
+        nameEl.textContent  = 'Seleziona entità clima';
+        stateEl.textContent = 'Configura dalla finestra editor';
+        iconEl.setAttribute('icon', 'mdi:thermostat-box');
+        return;
+      }
+      const stateObj = this._hass?.states?.[entityId];
+      if (!stateObj) {
+        nameEl.textContent  = c.name || entityId;
+        stateEl.textContent = this._hass ? 'Entità non trovata' : '—';
+        return;
+      }
+
+      const attrs     = stateObj.attributes || {};
+      const mode      = stateObj.state;
+      const action    = attrs.hvac_action;
+      const isOff     = mode === 'off';
+      const isUnavail = mode === 'unavailable';
+      const unit      = this._climUnit();
+      if (!isOff && !isUnavail) {
+        this._climLastMode = this._climLastMode || {};
+        this._climLastMode[entityId] = mode;
+      }
+
+      const heating = action === 'heating' || action === 'preheating';
+      const cooling = action === 'cooling';
+      const coolTone = cooling || (!heating && mode === 'cool');
+      this._card.classList.toggle('clim-active', !isUnavail && (heating || cooling));
+      this._card.classList.toggle('tone-cool', coolTone);
+      this._q('#unavailable-overlay').style.display = isUnavail ? 'flex' : 'none';
+
+      const actIcon = HVAC_ACTIONS[action]?.icon || HVAC_MODES[mode]?.icon || 'mdi:thermostat';
+      iconEl.setAttribute('icon', c.icon || (isOff ? 'mdi:thermostat-off' : actIcon));
+      nameEl.textContent  = c.name || attrs.friendly_name || this._friendlyName(entityId);
+      stateEl.textContent = this._climStatusLabel(stateObj);
+
+      this._q('#toggle').classList.toggle('active', !isOff && !isUnavail);
+      this._q('#toggle-input').checked = !isOff && !isUnavail;
+      this._q('#power-key')?.classList.toggle('on', !isOff && !isUnavail);
+
+      // Current temperature & meta
+      this._q('#clim-cur').textContent = attrs.current_temperature != null ? this._climFmt(attrs.current_temperature) : '—';
+      this._q('#clim-cur-unit').textContent = unit;
+      const hum     = attrs.current_humidity;
+      const showHum = c.show_humidity !== false && hum != null;
+      this._q('#clim-hum').style.display = showHum ? 'inline-flex' : 'none';
+      if (showHum) this._q('#clim-hum-val').textContent = `${Math.round(hum)}%`;
+      this._q('#clim-meta').style.display = showHum ? 'flex' : 'none';
+
+      // Targets: single setpoint or heat_cool range
+      const hasRange = attrs.target_temp_low != null && attrs.target_temp_high != null && (mode === 'heat_cool' || attrs.temperature == null);
+      const single   = this._q('#clim-single');
+      const range    = this._q('#clim-range');
+      single.style.display = hasRange ? 'none' : 'flex';
+      range.style.display  = hasRange ? 'flex' : 'none';
+      single.classList.toggle('is-off', isOff);
+      range.classList.toggle('is-off', isOff);
+
+      if (hasRange) {
+        const lo = this._climTarget(entityId, 'target_temp_low', attrs);
+        const hi = this._climTarget(entityId, 'target_temp_high', attrs);
+        const loEl = this._q('#clim-lo'), hiEl = this._q('#clim-hi');
+        loEl.textContent = lo.value != null ? `${this._climFmt(lo.value)}°` : '—';
+        hiEl.textContent = hi.value != null ? `${this._climFmt(hi.value)}°` : '—';
+        loEl.classList.toggle('pending', lo.pending);
+        hiEl.classList.toggle('pending', hi.pending);
+      } else {
+        const t = this._climTarget(entityId, 'temperature', attrs);
+        const tEl = this._q('#clim-target');
+        tEl.textContent = t.value != null ? `${this._climFmt(t.value)}°` : '—';
+        tEl.classList.toggle('pending', t.pending);
+        single.style.display = t.value == null && !isOff ? 'none' : 'flex';
+      }
+
+      // HVAC / Fan / Preset pills
+      const hvacModes = Array.isArray(attrs.hvac_modes) ? attrs.hvac_modes : [];
+      const showHvac  = c.show_hvac_modes !== false && hvacModes.length > 1;
+      this._q('#clim-hvac-sec').style.display = showHvac ? 'flex' : 'none';
+      if (showHvac) {
+        this._climSyncPills('#clim-hvac-row', 'hvac', hvacModes, mode,
+          m => HVAC_MODES[m]?.label || this._climPretty(m),
+          m => HVAC_MODES[m]?.icon || 'mdi:thermostat');
+      }
+
+      const fanModes = Array.isArray(attrs.fan_modes) ? attrs.fan_modes : [];
+      const showFan  = c.show_fan_mode !== false && fanModes.length > 0;
+      const fanSec   = this._q('#clim-fan-sec');
+      fanSec.style.display = showFan ? 'flex' : 'none';
+      fanSec.classList.toggle('is-off', isOff);
+      if (showFan) this._climSyncPills('#clim-fan-row', 'fan', fanModes, attrs.fan_mode, m => this._climPretty(m));
+
+      const presets    = (Array.isArray(attrs.preset_modes) ? attrs.preset_modes : []);
+      const showPreset = c.show_preset_mode !== false && presets.length > 0;
+      const presetSec  = this._q('#clim-preset-sec');
+      presetSec.style.display = showPreset ? 'flex' : 'none';
+      presetSec.classList.toggle('is-off', isOff);
+      if (showPreset) this._climSyncPills('#clim-preset-row', 'preset', presets, attrs.preset_mode, m => this._climPretty(m));
+
+      const parts = entityId.split('.');
+      this._q('#footer-text').textContent = parts[1]?.replace(/_/g, ' ') || '—';
+    }
+
+    _bindClimateEvents() {
+      const entity = () => this._config.entity;
+      this._q('#toggle')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        this._climTogglePower(entity());
+      });
+      this._q('#power-key')?.addEventListener('click', () => this._climTogglePower(entity()));
+      this._q('#clim-icon-btn')?.addEventListener('click', () => {
+        if (!entity()) return;
+        const ev = new Event('hass-more-info', { bubbles: true, composed: true });
+        ev.detail = { entityId: entity() };
+        this.dispatchEvent(ev);
+      });
+      this._card.querySelectorAll('.clim-btn').forEach(btn => {
+        btn.addEventListener('click', () => this._climStep(entity(), btn.dataset.key, Number(btn.dataset.dir)));
+      });
+      this._q('#clim-hvac-row')?.addEventListener('click', (e) => {
+        const pill = e.target.closest('.clim-pill');
+        if (pill?.dataset.hvac && this._hass) {
+          this._hass.callService('climate', 'set_hvac_mode', { entity_id: entity(), hvac_mode: pill.dataset.hvac });
+        }
+      });
+      this._q('#clim-fan-row')?.addEventListener('click', (e) => {
+        const pill = e.target.closest('.clim-pill');
+        if (pill?.dataset.fan && this._hass) {
+          this._hass.callService('climate', 'set_fan_mode', { entity_id: entity(), fan_mode: pill.dataset.fan });
+        }
+      });
+      this._q('#clim-preset-row')?.addEventListener('click', (e) => {
+        const pill = e.target.closest('.clim-pill');
+        if (pill?.dataset.preset && this._hass) {
+          this._hass.callService('climate', 'set_preset_mode', { entity_id: entity(), preset_mode: pill.dataset.preset });
+        }
+      });
+    }
+
+    // ── 8. CLIMATE COMPACT (MULTI-ZONE) MODE HTML & LOGIC ───────────────────────
+
+    _getClimateCompactHTML() {
+      const cfg = this._config;
+      const n   = this._entities.length;
+      const rowsHTML = this._entities.map((e, i) => `
+        <div class="cc-row" data-index="${i}" id="row-${i}">
+          <div class="row-icon"><ha-icon id="icon-${i}" icon="mdi:thermostat"></ha-icon></div>
+          <div class="row-info">
+            <div class="row-name" id="name-${i}">—</div>
+            <div class="row-state" id="state-${i}">—</div>
+          </div>
+          <div class="cc-right">
+            <div class="cc-current" id="cur-${i}">—</div>
+            <div class="cc-stepper" id="stepper-${i}">
+              <button type="button" class="cc-step" data-idx="${i}" data-dir="-1" aria-label="Decrease"><ha-icon icon="mdi:minus"></ha-icon></button>
+              <div class="cc-target" id="target-${i}">—</div>
+              <button type="button" class="cc-step" data-idx="${i}" data-dir="1" aria-label="Increase"><ha-icon icon="mdi:plus"></ha-icon></button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <div class="header">
+          <div class="header-left">
+            <div class="header-icon-wrap" id="header-icon-wrap">
+              <ha-icon icon="${cfg.icon || 'mdi:home-thermometer-outline'}"></ha-icon>
+            </div>
+            <div class="header-titles">
+              <div class="header-title" id="header-title"></div>
+              <div class="header-subtitle" id="header-subtitle">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="separator"></div>
+        <div class="cc-list" id="cc-list">${rowsHTML || '<div class="no-data">Aggiungi entità climate.* dall\'editor</div>'}</div>
+        <div class="footer" style="${cfg.show_footer === false ? 'display:none' : ''}">
+          <div class="footer-info">
+            <ha-icon icon="mdi:thermostat"></ha-icon>
+            <span>${n} zon${n === 1 ? 'a' : 'e'}</span>
+          </div>
+          <div class="brand-mark">${this._brandSVG()}<span>WeSmart</span></div>
+        </div>
+      `;
+    }
+
+    _updateClimateCompactState() {
+      if (!this._card) return;
+      const titleEl = this._q('#header-title');
+      if (titleEl) titleEl.textContent = this._config.title || 'Climate';
+      if (!this._hass) return;
+
+      let active = 0, heating = 0, cooling = 0;
+      this._entities.forEach((cfg, i) => {
+        const row = this._q(`#row-${i}`);
+        if (!row) return;
+        const stateObj  = this._hass.states[cfg.entity];
+        const nameEl    = this._q(`#name-${i}`);
+        const stEl      = this._q(`#state-${i}`);
+        if (!stateObj) {
+          if (nameEl) nameEl.textContent = cfg.name || cfg.entity;
+          if (stEl)   stEl.textContent   = 'Entità non trovata';
+          row.classList.add('unavailable');
+          return;
+        }
+        const attrs     = stateObj.attributes || {};
+        const mode      = stateObj.state;
+        const action    = attrs.hvac_action;
+        const isUnavail = mode === 'unavailable' || mode === 'unknown';
+        const isOff     = mode === 'off';
+        const isHeat    = !isUnavail && (action === 'heating' || action === 'preheating');
+        const isCool    = !isUnavail && action === 'cooling';
+        if (!isOff && !isUnavail) active++;
+        if (isHeat) heating++;
+        if (isCool) cooling++;
+
+        row.classList.toggle('unavailable', isUnavail);
+        row.classList.toggle('heating', isHeat);
+        row.classList.toggle('cooling', isCool);
+
+        const icon = cfg.icon || (isOff ? 'mdi:thermostat-off' : (HVAC_ACTIONS[action]?.icon || HVAC_MODES[mode]?.icon || 'mdi:thermostat'));
+        this._q(`#icon-${i}`)?.setAttribute('icon', icon);
+        if (nameEl) nameEl.textContent = cfg.name || attrs.friendly_name || this._friendlyName(cfg.entity);
+
+        let status = this._climStatusLabel(stateObj);
+        if (!isOff && !isUnavail && HVAC_MODES[mode] && HVAC_ACTIONS[action] && action !== 'idle') {
+          status = `${HVAC_ACTIONS[action].label} · ${HVAC_MODES[mode].label}`;
+        } else if (!isOff && !isUnavail && action === 'idle' && HVAC_MODES[mode]) {
+          status = `Idle · ${HVAC_MODES[mode].label}`;
+        }
+        if (stEl) stEl.textContent = status;
+
+        const curEl = this._q(`#cur-${i}`);
+        if (curEl) {
+          curEl.innerHTML = attrs.current_temperature != null
+            ? `${this._climFmt(attrs.current_temperature)}<span class="cc-unit">°</span>`
+            : '—';
+        }
+
+        const targetEl = this._q(`#target-${i}`);
+        const stepper  = this._q(`#stepper-${i}`);
+        const hasRange = attrs.target_temp_low != null && attrs.target_temp_high != null && (mode === 'heat_cool' || attrs.temperature == null);
+        if (stepper) {
+          stepper.classList.toggle('is-off', isOff);
+          stepper.dataset.range = hasRange ? '1' : '';
+        }
+        if (targetEl) {
+          if (hasRange) {
+            const lo = this._climTarget(cfg.entity, 'target_temp_low', attrs);
+            const hi = this._climTarget(cfg.entity, 'target_temp_high', attrs);
+            targetEl.innerHTML = `${this._climFmt(lo.value)}<span class="cc-unit">°</span>–${this._climFmt(hi.value)}<span class="cc-unit">°</span>`;
+            targetEl.classList.add('range');
+            targetEl.classList.toggle('pending', lo.pending || hi.pending);
+          } else {
+            const t = this._climTarget(cfg.entity, 'temperature', attrs);
+            targetEl.innerHTML = t.value != null ? `${this._climFmt(t.value)}<span class="cc-unit">°</span>` : '—';
+            targetEl.classList.remove('range');
+            targetEl.classList.toggle('pending', t.pending);
+          }
+        }
+      });
+
+      const n   = this._entities.length;
+      const sub = this._q('#header-subtitle');
+      if (sub) {
+        const parts = [active === 0 ? 'Tutte spente' : `${active} di ${n} attive`];
+        if (heating) parts.push(`${heating} in riscaldamento`);
+        if (cooling) parts.push(`${cooling} in raffreddamento`);
+        sub.textContent = parts.join(' · ');
+      }
+      this._q('#header-icon-wrap')?.classList.toggle('has-active', heating + cooling > 0);
+    }
+
+    _bindClimateCompactEvents() {
+      this._q('#cc-list')?.addEventListener('click', (e) => {
+        const stepBtn = e.target.closest('.cc-step');
+        if (stepBtn) {
+          e.stopPropagation();
+          const idx = parseInt(stepBtn.dataset.idx, 10);
+          const entityId = this._entities[idx]?.entity;
+          const dir = Number(stepBtn.dataset.dir);
+          if (!entityId) return;
+          const isRange = this._q(`#stepper-${idx}`)?.dataset.range === '1';
+          if (isRange) {
+            // In range mode the compact stepper shifts the whole band (low and high together)
+            this._climStep(entityId, dir > 0 ? 'target_temp_high' : 'target_temp_low', dir);
+            this._climStep(entityId, dir > 0 ? 'target_temp_low' : 'target_temp_high', dir);
+          } else {
+            this._climStep(entityId, 'temperature', dir);
+          }
+          return;
+        }
+        if (e.target.closest('.cc-stepper')) return;
+        const row = e.target.closest('.cc-row');
+        if (!row) return;
+        const entityId = this._entities[parseInt(row.dataset.index, 10)]?.entity;
+        if (!entityId) return;
+        const ev = new Event('hass-more-info', { bubbles: true, composed: true });
+        ev.detail = { entityId };
+        this.dispatchEvent(ev);
+      });
+    }
+
     // ── Shared State Update & Helpers ───────────────────────────────────────────
 
     _updateState() {
@@ -2912,6 +3880,8 @@
       else if (mode === 'expand')  this._updateExpandState();
       else if (mode === 'chart')   this._updateChartState();
       else if (mode === 'history') this._updateHistoryState();
+      else if (mode === 'climate') this._updateClimateState();
+      else if (mode === 'climate-compact') this._updateClimateCompactState();
     }
 
     _bindHuePicker() {
@@ -3125,6 +4095,18 @@
     .section-title ha-icon { color: #D97757; --mdc-icon-size: 20px; }
     .chevron { transition: transform 0.25s ease; color: var(--secondary-text-color, #A09080); --mdc-icon-size: 20px; }
     .section.open .chevron { transform: rotate(180deg); }
+    .section-header-right { display: flex; align-items: center; gap: 8px; }
+    .reset-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      height: 26px; padding: 0 9px; border-radius: 7px;
+      border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.16));
+      background: transparent; color: var(--secondary-text-color, #A09080);
+      font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .reset-btn ha-icon { --mdc-icon-size: 14px; }
+    .reset-btn:hover { border-color: #D97757; color: #D97757; }
+    .reset-btn.done { border-color: #D97757; color: #D97757; background: rgba(217, 119, 87, 0.14); }
     .section-body {
       display: none; padding: 16px;
       border-top: 1px solid var(--divider-color, rgba(255, 255, 255, 0.08));
@@ -3279,6 +4261,12 @@
         show_grid:           false,
         zoom:                true,
         aggregation:         'raw',
+        show_hvac_modes:     true,
+        show_fan_mode:       true,
+        show_preset_mode:    true,
+        show_humidity:       true,
+        temp_step:           null,
+        climate_style:       'normal',
         entities:            [],
         ...config,
       };
@@ -3371,9 +4359,26 @@
               <ha-icon icon="mdi:palette"></ha-icon>
               <span>2. Aspetto, Stile & Motore InfiniteColor</span>
             </div>
-            <ha-icon class="chevron" icon="mdi:chevron-down"></ha-icon>
+            <div class="section-header-right">
+              <button type="button" class="reset-btn" id="reset-appearance" title="Ripristina tema, colori, sfondo, opacità, bordi e stile ai valori predefiniti">
+                <ha-icon icon="mdi:restore"></ha-icon><span>Reset</span>
+              </button>
+              <ha-icon class="chevron" icon="mdi:chevron-down"></ha-icon>
+            </div>
           </div>
           <div class="section-body">
+            <div id="row-clim-style" style="display:none">
+              <div class="field-label">Stile Climate (climate_style)</div>
+              <div class="theme-pills" style="grid-template-columns:repeat(2,1fr)">
+                <button type="button" class="theme-pill clim-style-pill" data-cstyle="normal">
+                  <ha-icon icon="mdi:thermostat" style="--mdc-icon-size:16px"></ha-icon><span>Normale</span>
+                </button>
+                <button type="button" class="theme-pill clim-style-pill" data-cstyle="console">
+                  <ha-icon icon="mdi:tune-vertical-variant" style="--mdc-icon-size:16px"></ha-icon><span>Console Vintage</span>
+                </button>
+              </div>
+            </div>
+
             <div>
               <div class="field-label">Tema Superficie</div>
               <div class="theme-pills">
@@ -3599,6 +4604,65 @@
               </div>
             </div>
 
+            <!-- Controlli per Climate / Climate Compact -->
+            <div id="controls-climate-only" style="display:none; flex-direction:column; gap:14px">
+              <div>
+                <div class="field-label">Passo Regolazione Temperatura (temp_step)</div>
+                <select class="editor-select" id="temp-step-select">
+                  <option value="">Automatico (dal termostato)</option>
+                  <option value="0.1">0.1°</option>
+                  <option value="0.5">0.5°</option>
+                  <option value="1">1°</option>
+                </select>
+              </div>
+
+              <div id="controls-climate-single-only" style="display:flex; flex-direction:column">
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <span class="toggle-title">Mostra Modalità HVAC</span>
+                    <span class="toggle-desc">Pillole Off / Heat / Cool / Auto / Range supportate dal termostato</span>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" data-toggle="show_hvac_modes">
+                    <span class="slider-tog"></span>
+                  </label>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <span class="toggle-title">Mostra Velocità Ventola (fan_mode)</span>
+                    <span class="toggle-desc">Visibile solo se l'entità espone fan_modes</span>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" data-toggle="show_fan_mode">
+                    <span class="slider-tog"></span>
+                  </label>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <span class="toggle-title">Mostra Preset (Eco, Comfort, Away...)</span>
+                    <span class="toggle-desc">Visibile solo se l'entità espone preset_modes</span>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" data-toggle="show_preset_mode">
+                    <span class="slider-tog"></span>
+                  </label>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <span class="toggle-title">Mostra Umidità Attuale</span>
+                    <span class="toggle-desc">Visibile solo se l'entità espone current_humidity</span>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" data-toggle="show_humidity">
+                    <span class="slider-tog"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
             <!-- Controlli per Grafici (Chart / History) -->
             <div id="controls-graph-only" style="display:none; flex-direction:column; gap:14px">
               <div>
@@ -3684,8 +4748,28 @@
           const targetMode = btn.dataset.mode;
           const targetType = btn.dataset.type || modeToCanonicalType(targetMode);
           const patch = { card_type: targetType };
+          const climateIds = () => this._hass
+            ? Object.keys(this._hass.states).filter(k => k.startsWith('climate.'))
+            : [];
 
-          if (targetMode === 'single' || targetMode === 'button') {
+          if (targetMode === 'climate') {
+            const cur = this._config.entity || '';
+            if (!cur.startsWith('climate.')) {
+              const fromList = this._getNormalizedEntities().find(e => e.entity.startsWith('climate.'));
+              const pick = fromList?.entity || climateIds()[0];
+              if (pick) patch.entity = pick;
+            }
+          } else if (targetMode === 'climate-compact') {
+            const list = this._getNormalizedEntities().filter(e => e.entity.startsWith('climate.'));
+            if (list.length) {
+              patch.entities = list;
+            } else if ((this._config.entity || '').startsWith('climate.')) {
+              patch.entities = [this._config.entity];
+            } else {
+              const picks = climateIds().slice(0, 3);
+              if (picks.length) patch.entities = picks;
+            }
+          } else if (targetMode === 'single' || targetMode === 'button') {
             if (!this._config.entity) {
               const list = this._getNormalizedEntities();
               if (list.length > 0) {
@@ -3731,7 +4815,9 @@
         singleForm.computeLabel = (s) => ({
           entity: this._getActiveMode() === 'button'
             ? 'Entità Tasto (Luce, Scena, Switch, Script, ecc.)'
-            : 'Entità Luce (light.*)',
+            : this._getActiveMode() === 'climate'
+              ? 'Entità Termostato (climate.*)'
+              : 'Entità Luce (light.*)',
           name:   'Nome / Etichetta Personalizzata (opzionale)',
           icon:   'Icona Personalizzata (opzionale)',
         }[s.name] || s.name);
@@ -3772,6 +4858,45 @@
       if (holdSrvInput) {
         holdSrvInput.addEventListener('change', (e) => {
           this._updateConfig({ hold_service: e.target.value.trim() || null });
+        });
+      }
+
+      // Reset Appearance (section 2) — restores theme, colors, background, opacity, borders and style
+      const resetBtn = shadow.querySelector('#reset-appearance');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this._updateConfig({
+            theme:               'dark',
+            color:               '#D97757',
+            bg_color:            null,
+            bg_opacity:          100,
+            show_border:         true,
+            dynamic_light_color: false,
+            climate_style:       'normal',
+          });
+          resetBtn.classList.add('done');
+          const lbl = resetBtn.querySelector('span');
+          if (lbl) lbl.textContent = 'Ripristinato';
+          clearTimeout(this._resetTimer);
+          this._resetTimer = setTimeout(() => {
+            resetBtn.classList.remove('done');
+            if (lbl) lbl.textContent = 'Reset';
+          }, 1500);
+        });
+      }
+
+      // Climate style (normal / console)
+      shadow.querySelectorAll('.clim-style-pill').forEach(btn => {
+        btn.addEventListener('click', () => this._updateConfig({ climate_style: btn.dataset.cstyle }));
+      });
+
+      // Climate temp_step
+      const stepSelect = shadow.querySelector('#temp-step-select');
+      if (stepSelect) {
+        stepSelect.addEventListener('change', (e) => {
+          const v = parseFloat(e.target.value);
+          this._updateConfig({ temp_step: Number.isFinite(v) && v > 0 ? v : null });
         });
       }
 
@@ -3836,7 +4961,7 @@
       }
 
       // Theme pills (exclude .hours-pill, .agg-editor-pill, .op-preset-pill, .btn-size-pill)
-      shadow.querySelectorAll('.theme-pill:not(.hours-pill):not(.agg-editor-pill):not(.op-preset-pill):not(.btn-size-pill)').forEach(btn => {
+      shadow.querySelectorAll('.theme-pill[data-theme]').forEach(btn => {
         btn.addEventListener('click', () => this._updateConfig({ theme: btn.dataset.theme }));
       });
 
@@ -4071,6 +5196,10 @@
       const isSingle      = mode === 'single';
       const isButton      = mode === 'button';
       const isSingleOrBtn = isSingle || isButton;
+      const isClimate     = mode === 'climate';
+      const isClimCompact = mode === 'climate-compact';
+      const isAnyClimate  = isClimate || isClimCompact;
+      const usesEntity    = isSingleOrBtn || isClimate;
       const isGraph       = mode === 'chart' || mode === 'history';
       const isChart       = mode === 'chart';
 
@@ -4090,15 +5219,21 @@
       const controlsGraphOnly  = shadow.querySelector('#controls-graph-only');
       const controlsChartOnly  = shadow.querySelector('#controls-chart-only');
       const rowShowFooter      = shadow.querySelector('#row-show-footer');
+      const controlsClimate    = shadow.querySelector('#controls-climate-only');
+      const controlsClimSingle = shadow.querySelector('#controls-climate-single-only');
 
-      if (paneSingle) paneSingle.style.display = isSingleOrBtn ? 'block' : 'none';
-      if (paneMulti)  paneMulti.style.display  = isSingleOrBtn ? 'none'  : 'flex';
+      if (paneSingle) paneSingle.style.display = usesEntity ? 'block' : 'none';
+      if (paneMulti)  paneMulti.style.display  = usesEntity ? 'none'  : 'flex';
+      if (controlsClimate)    controlsClimate.style.display    = isAnyClimate ? 'flex' : 'none';
+      if (controlsClimSingle) controlsClimSingle.style.display = isClimate    ? 'flex' : 'none';
       if (secEntityIcon) {
         const iconMap = {
           single:  'mdi:lightbulb',
           button:  'mdi:gesture-tap-button',
           chart:   'mdi:chart-areaspline',
           history: 'mdi:chart-timeline',
+          climate: 'mdi:thermostat',
+          'climate-compact': 'mdi:home-thermometer-outline',
         };
         secEntityIcon.setAttribute('icon', iconMap[mode] || 'mdi:lightbulb-group');
       }
@@ -4110,6 +5245,8 @@
           expand:  '1. Gruppo & Lista Luci (Lights Expand)',
           chart:   '1. Titolo & Entità del Grafico (Chart)',
           history: '1. Titolo & Entità dello Storico (History)',
+          climate: '1. Termostato & Identità (Climate)',
+          'climate-compact': '1. Titolo & Zone Clima (Climate Compact)',
         };
         secEntityTitle.textContent = modeLabels[mode] || '1. Entità & Identità';
       }
@@ -4128,13 +5265,13 @@
           {
             name: 'entity',
             required: true,
-            selector: isButton ? { entity: {} } : { entity: { domain: 'light' } },
+            selector: isButton ? { entity: {} } : { entity: { domain: isClimate ? 'climate' : 'light' } },
           },
           { name: 'name', required: false, selector: { text: {} } },
           {
             name: 'icon',
             required: false,
-            selector: { icon: { placeholder: isButton ? 'mdi:gesture-tap-button' : 'mdi:lightbulb' } },
+            selector: { icon: { placeholder: isButton ? 'mdi:gesture-tap-button' : isClimate ? 'mdi:thermostat' : 'mdi:lightbulb' } },
           },
         ];
         singleForm.data = { entity: c.entity || '', name: c.name || '', icon: c.icon || '' };
@@ -4143,7 +5280,7 @@
       const multiHdrForm = shadow.querySelector('#ha-multi-header-form');
       if (multiHdrForm) {
         if (this._hass) multiHdrForm.hass = this._hass;
-        const defaultTitle = isChart ? 'Grafico' : mode === 'history' ? 'History' : 'Lights';
+        const defaultTitle = isChart ? 'Grafico' : mode === 'history' ? 'History' : isClimCompact ? 'Climate' : 'Lights';
         multiHdrForm.data = { title: c.title || defaultTitle, icon: c.icon || '' };
       }
 
@@ -4154,12 +5291,25 @@
           {
             name: 'new_entity',
             required: false,
-            selector: isGraph ? { entity: {} } : { entity: { domain: 'light' } },
+            selector: isGraph ? { entity: {} } : { entity: { domain: isClimCompact ? 'climate' : 'light' } },
           },
         ];
       }
 
-      if (!isSingleOrBtn) this._renderEntityList();
+      if (!usesEntity) this._renderEntityList();
+
+      // Sync Climate Controls
+      const rowClimStyle = shadow.querySelector('#row-clim-style');
+      if (rowClimStyle) rowClimStyle.style.display = isAnyClimate ? 'block' : 'none';
+      const curCStyle = c.climate_style === 'console' ? 'console' : 'normal';
+      shadow.querySelectorAll('.clim-style-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cstyle === curCStyle);
+      });
+      const stepSelect = shadow.querySelector('#temp-step-select');
+      if (stepSelect) {
+        const st = Number(c.temp_step);
+        stepSelect.value = [0.1, 0.5, 1].includes(st) ? String(st) : '';
+      }
 
       // Sync Button Pad Controls
       const curBtnSize = ['1x1', '2x2', 'full'].includes(c.button_size) ? c.button_size : '1x1';
@@ -4199,7 +5349,7 @@
 
       // Sync Theme
       const curTheme = c.theme || 'dark';
-      shadow.querySelectorAll('.theme-pill:not(.hours-pill):not(.agg-editor-pill):not(.op-preset-pill):not(.btn-size-pill)').forEach(btn => {
+      shadow.querySelectorAll('.theme-pill[data-theme]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.theme === curTheme);
       });
 
@@ -4266,6 +5416,7 @@
       if (!next.bg_color) delete next.bg_color;
       if (!next.tap_service) delete next.tap_service;
       if (!next.hold_service) delete next.hold_service;
+      if (next.temp_step == null) delete next.temp_step;
       this._config = next;
       this._syncUI();
       this.dispatchEvent(new CustomEvent('config-changed', {
@@ -4306,7 +5457,7 @@
   window.customCards.push({
     type:        'wesmart-card',
     name:        'WeSmart Card (All-in-One)',
-    description: 'Modular All-in-One Suite with Visual Editor (Light, Lights, Lights Expand & more).',
+    description: 'Modular All-in-One Suite with Visual Editor (Light, Lights, Button Pad, Chart, History, Climate & more).',
     preview:     true,
   });
 
