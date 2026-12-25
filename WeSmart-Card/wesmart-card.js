@@ -18,13 +18,13 @@
  * Card style (card_style: normal | mixer) for light, climate, climate-compact, media-player and garbage.
  * Legacy value 'console' (removed vintage style) is read as 'mixer'.
  * Infinite Color Engine: full palette derived from a single base color (#D97757 default).
- * Version: 1.9.2-exp
+ * Version: 1.9.3-exp
  */
 
 (() => {
   'use strict';
 
-  const CARD_VERSION = '1.9.2-exp';
+  const CARD_VERSION = '1.9.3-exp';
 
   const HOURS_OPTIONS = [1, 6, 24, 168];
   const HOURS_LABELS  = { 1: '1h', 6: '6h', 24: '24h', 168: '7d' };
@@ -1659,13 +1659,14 @@
     font-size: calc(var(--k-size) * 0.17); line-height: 1.15; font-weight: 600; color: var(--text);
   }
   .card.style-mixer .mx-knob.is-off .k-val { color: var(--text-muted); }
-  .card.style-mixer .mx-knob .k-unit { font-size: 11px; line-height: 14px; color: var(--text-muted); }
+  .card.style-mixer .mx-knob .k-unit { display: none; }
 
   /* Climate: big LED knob replaces the target readout */
   .card.mode-climate.style-mixer #clim-single .clim-target-wrap { display: none; }
   .card.mode-climate.style-mixer #clim-single .clim-stepper { gap: 14px; }
-  .card.mode-climate.style-mixer #clim-knob { --k-size: 172px; }
-  .card.mode-climate.style-mixer #clim-knob .k-val { font-size: 32px; font-weight: 700; }
+  .card.mode-climate.style-mixer #clim-knob { --k-size: 120px; }
+  .card.mode-climate.style-mixer #clim-knob .k-val { font-size: 24px; font-weight: 700; }
+  .card.mode-climate.style-mixer .clim-cur-label { display: none; }
   .card.mode-climate.style-mixer .clim-cur { font-size: 40px; }
   .card.mode-climate.style-mixer .clim-targets { margin-top: 8px; }
 
@@ -1673,13 +1674,13 @@
   .card.mode-media.style-mixer .mp-volume { justify-content: center; gap: 12px; }
   .card.mode-media.style-mixer #mp-vol,
   .card.mode-media.style-mixer #mp-vol-pct { display: none; }
-  .card.mode-media.style-mixer #mp-vol-knob { --k-size: 96px; }
+  .card.mode-media.style-mixer #mp-vol-knob { --k-size: 60px; }
 
   /* Light: Software knob (no LED) for color temperature */
   .card.style-mixer #ct-slider { display: none; }
   .card.style-mixer #ct-row { align-items: center; }
   .card.style-mixer #ct-row .control-label { align-self: stretch; }
-  .card.style-mixer #ct-knob { --k-size: 84px; }
+  .card.style-mixer #ct-knob { --k-size: 56px; }
   .card.style-mixer #ct-knob .k-ptr { stroke: #F5C890; }
   .card.style-mixer #ct-knob .mx-knob-read { display: none; }
   .card.style-mixer.faders-vertical #ct-row { justify-content: flex-start; }
@@ -1776,19 +1777,24 @@
   .card.style-mixer #bri-knob,
   .card.style-mixer #hue-knob,
   .strip-foot { display: none; }
-  .card.mx-strip { max-width: 240px; margin: 0 auto; padding: 14px 12px 12px; }
+  .card.mx-strip { max-width: 180px; margin: 0 auto; padding: 12px 10px 10px; }
   .card.mx-strip .header { margin-bottom: 10px; }
   .card.mx-strip #lt-power { display: none; }
   .card.mx-strip .entity-info { gap: 8px; min-width: 0; }
   .card.mx-strip .icon-wrapper { width: 34px; height: 34px; }
-  .card.mx-strip .entity-name { font-size: 14px; }
+  .card.mx-strip .entity-name { font-size: 13px; }
+  .card.mx-strip .entity-state { display: none; }
+  .card.mx-strip .icon-wrapper { width: 30px; height: 30px; }
+  .card.mx-strip .footer { display: none; }
   .card.mx-strip .controls-wrapper:not(.collapsed) { max-height: none; }
-  .card.mx-strip .controls { flex-direction: column; align-items: stretch; gap: 14px; }
-  .card.mx-strip .control-row { order: 1; flex: none; align-items: center; gap: 6px; padding: 8px 4px; border-radius: 10px; background: var(--mx-well); }
-  .card.mx-strip .control-label { flex-direction: column; justify-content: center; gap: 2px; min-height: 0; text-align: center; }
+  .card.mx-strip .controls { flex-direction: column; align-items: stretch; gap: 12px; }
+  .card.mx-strip .control-row { order: 1; flex: none; align-items: center; gap: 4px; padding: 0; background: transparent; }
+  .card.mx-strip .control-label { order: 2; flex-direction: column; justify-content: center; gap: 0; min-height: 0; text-align: center; }
+  .card.mx-strip .control-label > span:first-child { display: none; }
+  .card.mx-strip .control-value { font-size: 11px; color: var(--text-muted); }
   .card.mx-strip.faders-vertical #ct-knob { margin-top: 0; }
   .card.mx-strip.faders-vertical .control-row { justify-content: flex-start; }
-  .card.mx-strip .mx-knob { --k-size: 76px; }
+  .card.mx-strip .mx-knob { --k-size: 46px; }
   .card.mx-strip #bri-knob .mx-knob-read,
   .card.mx-strip #hue-knob .mx-knob-read { display: none; }
   .card.mx-strip #hue-knob .k-ptr { stroke: var(--hue-color, var(--mx-accent)); }
@@ -1805,16 +1811,17 @@
   .card.mx-strip.fader-brightness #bri-knob,
   .card.mx-strip.fader-color_temp #ct-knob,
   .card.mx-strip.fader-hue #hue-knob { display: none; }
-  .card.mx-strip .slider-wrapper { margin: 4px auto 0; height: 230px; }
+  .card.mx-strip .slider-wrapper { margin: 0 auto; height: 200px; }
   .card.mx-strip.fader-brightness #brightness-row .control-value,
   .card.mx-strip.fader-color_temp #ct-row .control-value,
   .card.mx-strip.fader-hue #color-row .control-value {
-    order: 3; margin-top: 6px; padding: 4px 10px; border-radius: 6px; background: var(--mx-well); font-size: 14px;
+    margin-top: 4px; padding: 2px 8px; border-radius: 4px; background: var(--mx-well); font-size: 12px; color: var(--text);
   }
 
   /* Power key under the fader */
-  .card.mx-strip .strip-foot { display: block; margin-top: 12px; }
-  .card.mx-strip .strip-key { width: 100%; height: 48px; gap: 8px; }
+  .card.mx-strip .strip-foot { display: block; margin-top: 10px; }
+  .card.mx-strip .strip-key { width: 100%; height: 38px; gap: 8px; }
+  .card.mx-strip .strip-key-label { display: none; }
   .card.mx-strip .strip-key-label { font-size: 13px; font-weight: 600; }
   .card.mx-strip .footer { margin-top: 10px; }
 
