@@ -67,8 +67,8 @@ Dentro la cartella `/config/www/` di Home Assistant, crea la sottocartella `wesm
 #### 2. Aggiungi la Risorsa in Home Assistant
 Vai su **Impostazioni → Dashboard → Menu (in alto a destra) → Risorse → Aggiungi risorsa**:
 
-- **URL:** `/local/wesmart-cards/wesmart-card.js?v=1.8.0`
-- *Ad ogni aggiornamento del file cambia il numero dopo `?v=` (es. `?v=1.8.1`): così il browser scarica la nuova versione invece di quella in cache.*
+- **URL:** `/local/wesmart-cards/wesmart-card.js?v=1.9.5-exp`
+- *Ad ogni aggiornamento del file cambia il numero dopo `?v=` (es. `?v=1.9.6-exp`): così il browser scarica la nuova versione invece di quella in cache.*
 - **Tipo di risorsa:** `Modulo JavaScript`
 
 *(Nota: in Home Assistant la cartella fisica `/config/www/` corrisponde sempre all'indirizzo web `/local/`).*
@@ -78,7 +78,7 @@ Vai su **Impostazioni → Dashboard → Menu (in alto a destra) → Risorse → 
 2. Cerca e seleziona **WeSmart Card (All-in-One)**.
 3. In cima alla finestra dell'Editor Visuale, scegli il **Tipo di Card** (`Light`, `Button Pad`, `Climate`, `Climate Compact`, `Media Player`, `Garbage`, `Chart`, `History`), seleziona le entità e personalizza la palette **InfiniteColor**.
 
-Per i dettagli tecnici e gli esempi YAML completi, consulta [`DOCUMENTATION.md`](./DOCUMENTATION.md).
+Per i dettagli tecnici e gli esempi YAML completi, consulta [`DOCUMENTATION.md`](./DOCUMENTATION.md). Le novità di ogni versione sono in [`CHANGELOG.md`](./CHANGELOG.md).
 
 ---
 
@@ -143,8 +143,8 @@ Inside your Home Assistant `/config/www/` directory, create the `wesmart-cards` 
 #### 2. Register the Resource in Home Assistant
 Go to **Settings → Dashboards → Menu (top right) → Resources → Add resource**:
 
-- **URL:** `/local/wesmart-cards/wesmart-card.js?v=1.8.0`
-- *Whenever you update the file, change the number after `?v=` (e.g. `?v=1.8.1`) so browsers load the new version instead of the cached one.*
+- **URL:** `/local/wesmart-cards/wesmart-card.js?v=1.9.5-exp`
+- *Whenever you update the file, change the number after `?v=` (e.g. `?v=1.9.6-exp`) so browsers load the new version instead of the cached one.*
 - **Resource type:** `JavaScript Module`
 
 *(Note: in Home Assistant the physical folder `/config/www/` always maps to the `/local/` web URL).*
@@ -154,4 +154,4 @@ Go to **Settings → Dashboards → Menu (top right) → Resources → Add resou
 2. Search for and select **WeSmart Card (All-in-One)**.
 3. At the top of the Visual Editor dialog, choose the **Card Type** (`Light`, `Button Pad`, `Climate`, `Climate Compact`, `Media Player`, `Garbage`, `Chart`, `History`), pick your entities, and customize the **InfiniteColor** palette.
 
-For full technical details and YAML examples, see [`DOCUMENTATION.md`](./DOCUMENTATION.md).
+For full technical details and YAML examples, see [`DOCUMENTATION.md`](./DOCUMENTATION.md). What changed in each version is in [`CHANGELOG.md`](./CHANGELOG.md#english).
