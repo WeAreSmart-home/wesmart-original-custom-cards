@@ -57,15 +57,14 @@
   ];
 
   // ─── Mixer style palette (card_style: mixer) ─────────────────────────────────
-  // Single source of truth: change these values to re-color the whole Mixer style.
+  // Neutral desk surfaces of the Mixer style (single source of truth). The accent (LEDs, meters,
+  // active keys) is the card's own accent color (color / dynamic_light_color), like the Normal style.
   // Applied as --mx-* CSS variables by _applyPalette(). bg/surface are used only when no bg_color is set.
   const MIXER_COLORS = {
     dark: {
-      accent: '#F26B1D', tint: 'rgba(242, 107, 29, 0.20)', glow: 'rgba(242, 107, 29, 0.35)',
       bg: '#1E2026', surface: '#26282F', well: '#121317', key: '#2A2D34', edge: '#3F434C', off: '#454952',
     },
     light: {
-      accent: '#E8590C', tint: 'rgba(232, 89, 12, 0.16)', glow: 'rgba(232, 89, 12, 0.25)',
       bg: '#FFFFFF', surface: '#F5F5F2', well: '#E9E9E4', key: '#FBFBF9', edge: '#CFCFC8', off: '#C9C9C2',
     },
   };
@@ -316,7 +315,7 @@
     text-overflow: ellipsis;
   }
 
-  .entity-state, .header-subtitle {
+  .entity-state, .header-subtitle, .header-sub {
     font-size: 12px;
     color: var(--text-muted);
     margin-top: 2px;
@@ -1369,14 +1368,10 @@
 
   /* ── 15. Mixer Style (card_style: mixer) ──────────────────────────────────────
      Keys + LED knobs: "Controller" variant. Faders with dashed LED meter: "Software" variant.
-     Palette: --mx-* variables, set from the MIXER_COLORS constant in _applyPalette(). */
+     Surfaces: --mx-* variables from MIXER_COLORS; accent: the card accent color. */
   .card.style-mixer {
     --mx-mono:    'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
-    --accent:        var(--mx-accent);
-    --accent-soft:   var(--mx-tint);
-    --accent-glow:   var(--mx-glow);
     --accent-border: var(--mx-accent);
-    --clim:          var(--mx-accent);
     border-radius: 12px;
   }
   .card.style-mixer:not(.no-border) { border-color: var(--card-border) !important; }
@@ -1634,10 +1629,184 @@
     background: var(--mx-key); border: 1px solid var(--mx-edge); color: var(--text);
   }
 
+  /* Mixer knobs: hidden in Normal style */
+  .mx-knob { display: none; }
+  .card.style-mixer .mx-knob {
+    --k-size: 120px;
+    display: block; position: relative; flex-shrink: 0;
+    width: var(--k-size); height: var(--k-size);
+    border-radius: 50%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card.style-mixer .mx-knob.dragging { cursor: grabbing; }
+  .card.style-mixer .mx-knob:focus-visible { outline: 2px solid var(--mx-accent); outline-offset: 4px; }
+  .card.style-mixer .mx-knob svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; }
+  .card.style-mixer .mx-knob-led .k-off { stroke: var(--mx-off); stroke-width: 3; stroke-linecap: round; }
+  .card.style-mixer .mx-knob-led .k-on  { stroke: var(--mx-accent); stroke-width: 3; stroke-linecap: round; }
+  .card.style-mixer .mx-knob-led .k-cap { fill: var(--mx-key); stroke: var(--mx-edge); stroke-width: 1; }
+  .card.style-mixer .mx-knob-led .k-ptr { stroke: var(--mx-accent); stroke-width: 4; stroke-linecap: round; }
+  .card.style-mixer .mx-knob-soft .k-off { stroke: var(--mx-off); stroke-width: 4; }
+  .card.style-mixer .mx-knob-soft .k-on  { stroke: var(--mx-accent); stroke-width: 4; }
+  .card.style-mixer .mx-knob-soft .k-ptr { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
+  .card.style-mixer .mx-knob.is-off .k-ptr { stroke: var(--text-dim); }
+  .card.style-mixer .mx-knob.pending .k-val { opacity: 0.7; }
+  .card.style-mixer .mx-knob-read {
+    position: absolute; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  }
+  .card.style-mixer .mx-knob .k-val {
+    font-family: var(--mx-mono); font-variant-numeric: tabular-nums;
+    font-size: calc(var(--k-size) * 0.17); line-height: 1.15; font-weight: 600; color: var(--text);
+  }
+  .card.style-mixer .mx-knob.is-off .k-val { color: var(--text-muted); }
+  .card.style-mixer .mx-knob .k-unit { font-size: 11px; line-height: 14px; color: var(--text-muted); }
+
+  /* Climate: big LED knob replaces the target readout */
+  .card.mode-climate.style-mixer #clim-single .clim-target-wrap { display: none; }
+  .card.mode-climate.style-mixer #clim-single .clim-stepper { gap: 14px; }
+  .card.mode-climate.style-mixer #clim-knob { --k-size: 172px; }
+  .card.mode-climate.style-mixer #clim-knob .k-val { font-size: 32px; font-weight: 700; }
+  .card.mode-climate.style-mixer .clim-cur { font-size: 40px; }
+  .card.mode-climate.style-mixer .clim-targets { margin-top: 8px; }
+
+  /* Media: LED volume knob replaces the volume bar */
+  .card.mode-media.style-mixer .mp-volume { justify-content: center; gap: 12px; }
+  .card.mode-media.style-mixer #mp-vol,
+  .card.mode-media.style-mixer #mp-vol-pct { display: none; }
+  .card.mode-media.style-mixer #mp-vol-knob { --k-size: 96px; }
+
+  /* Light: Software knob (no LED) for color temperature */
+  .card.style-mixer #ct-slider { display: none; }
+  .card.style-mixer #ct-row { align-items: center; }
+  .card.style-mixer #ct-row .control-label { align-self: stretch; }
+  .card.style-mixer #ct-knob { --k-size: 84px; }
+  .card.style-mixer #ct-knob .k-on { stroke: #F5C890; }
+  .card.style-mixer #ct-knob .mx-knob-read { display: none; }
+  .card.style-mixer.faders-vertical #ct-row { justify-content: flex-start; }
+  .card.style-mixer.faders-vertical #ct-knob { margin-top: 64px; }
+
+  /* Chart & History: hour / aggregation selectors as mixer keys */
+  .card.style-mixer .time-pills,
+  .card.style-mixer .agg-pills { background: transparent; border: none; padding: 0; gap: 6px; }
+  .card.style-mixer .time-pill,
+  .card.style-mixer .agg-pill {
+    min-width: 44px; min-height: 34px; padding: 0 10px; border-radius: 8px;
+    background: var(--mx-key); border: 1px solid var(--mx-edge); color: var(--text-muted);
+    font-family: var(--mx-mono); font-size: 12px; font-weight: 600;
+  }
+  .card.style-mixer .agg-pill { min-height: 28px; font-family: inherit; font-size: 11px; }
+  .card.style-mixer .time-pill.active,
+  .card.style-mixer .agg-pill.active { background: var(--mx-tint); border-color: var(--mx-accent); color: var(--text); }
+  .card.style-mixer .time-pill:not(.active):hover,
+  .card.style-mixer .agg-pill:not(.active):hover { background: var(--mx-key); color: var(--text); }
+  .card.style-mixer .zoom-reset { border-radius: 8px; background: var(--mx-key); border-color: var(--mx-edge); color: var(--text); }
+  .card.style-mixer .y-label,
+  .card.style-mixer .time-axis span,
+  .card.style-mixer .legend-stat,
+  .card.style-mixer .hist-stat { font-family: var(--mx-mono); font-variant-numeric: tabular-nums; }
+
+  .card.style-mixer.mode-chart .header,
+  .card.style-mixer.mode-history .header { flex-wrap: wrap; gap: 10px; }
+  .card.style-mixer.mode-chart .time-pill,
+  .card.style-mixer.mode-history .time-pill { min-width: 40px; min-height: 32px; padding: 0 8px; }
+
+  /* Chart legend: color line + value chip, rows in wells */
+  .card.style-mixer .legend { border-top: none; display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
+  .card.style-mixer .legend-row { border-bottom: none; background: var(--mx-well); border-radius: 10px; padding: 8px 10px; }
+  .card.style-mixer .legend-dot { width: 16px; height: 4px; border-radius: 2px; }
+  .card.style-mixer .legend-row,
+  .card.style-mixer .hist-meta { flex-wrap: wrap; row-gap: 4px; }
+  .card.style-mixer .legend-name { min-width: 0; }
+  .card.style-mixer .legend-stat { flex-basis: 100%; padding-left: 26px; }
+  .card.style-mixer .hist-stat { flex-basis: 100%; padding-left: 46px; }
+  .card.style-mixer .legend-state,
+  .card.style-mixer .hist-state {
+    font-family: var(--mx-mono); font-size: 12px; color: var(--text);
+    background: var(--mx-key); border: 1px solid var(--mx-edge); border-radius: 6px;
+  }
+  .card.style-mixer .hist-state.state-on {
+    color: var(--text); background: color-mix(in srgb, var(--hc, var(--mx-accent)) 22%, var(--mx-key));
+    border-color: var(--hc, var(--mx-accent));
+  }
+
+  /* Timelines: tall wells with hour grid, colored segments */
+  .card.style-mixer .timeline-bar {
+    height: 22px; border-radius: 6px; border: none; background-color: var(--mx-well);
+    background-image: repeating-linear-gradient(90deg, transparent 0 calc(16.666% - 1px), var(--border) calc(16.666% - 1px) 16.666%);
+  }
+  .card.style-mixer .tl-seg, .card.style-mixer .seg { border-radius: 3px; top: 3px; bottom: 3px; }
+  .card.style-mixer .tl-label { font-weight: 600; color: var(--text); }
+
+  /* History rows: colored icon tile per row */
+  .card.style-mixer .hist-row { border-bottom: none; border-radius: 10px; padding: 10px; margin-bottom: 6px; background: var(--mx-well); }
+  .card.style-mixer .hist-row:last-child { margin-bottom: 0; }
+  .card.style-mixer .hist-row:hover { background: var(--mx-well); }
+  .card.style-mixer .hist-icon-wrap {
+    width: 36px; height: 36px;
+    background: color-mix(in srgb, var(--hc, var(--mx-accent)) 18%, var(--mx-key)) !important;
+    border: 1px solid color-mix(in srgb, var(--hc, var(--mx-accent)) 50%, var(--mx-edge)) !important;
+  }
+  .card.style-mixer .hist-icon-wrap ha-icon { color: var(--hc, var(--mx-accent)) !important; }
+
+  /* Garbage, more colorful: today / tomorrow tiles and rows tinted with the waste color */
+  .card.mode-garbage.style-mixer .gb-hero { gap: 10px; grid-template-columns: 1fr 1fr; }
+  .card.mode-garbage.style-mixer .gb-divider { display: none; }
+  .card.mode-garbage.style-mixer .gb-group { padding: 12px; border-radius: 12px; background: var(--mx-well); border: 1px solid transparent; }
+  .card.mode-garbage.style-mixer .gb-group.phase-today,
+  .card.mode-garbage.style-mixer .gb-group.phase-tonight,
+  .card.mode-garbage.style-mixer .gb-group.phase-urgent {
+    background: color-mix(in srgb, var(--gb-ok) 12%, var(--mx-well)); border-color: color-mix(in srgb, var(--gb-ok) 45%, transparent);
+  }
+  .card.mode-garbage.style-mixer .gb-group.phase-tonight,
+  .card.mode-garbage.style-mixer .gb-group.phase-urgent {
+    background: color-mix(in srgb, var(--gb-warn) 12%, var(--mx-well)); border-color: color-mix(in srgb, var(--gb-warn) 50%, transparent);
+  }
+  .card.mode-garbage.style-mixer .gb-group.phase-done { filter: none; }
+  .card.mode-garbage.style-mixer .gb-row {
+    background: color-mix(in srgb, var(--wc, var(--mx-accent)) 10%, var(--mx-well));
+    border: 1px solid color-mix(in srgb, var(--wc, var(--mx-accent)) 28%, transparent);
+  }
+  .card.mode-garbage.style-mixer .gb-row-off { background: var(--mx-well); border-color: transparent; }
+  .card.mode-garbage.style-mixer .gb-when {
+    background: color-mix(in srgb, var(--wc, var(--mx-accent)) 20%, var(--mx-key));
+    border-color: color-mix(in srgb, var(--wc, var(--mx-accent)) 55%, var(--mx-edge));
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .card.style-mixer .gb-item.led-urgent .key-led { animation: none; }
   }
   `;
+
+  // ─── Mixer knobs (LED ring = "Controller" variant, arc + needle = "Software" variant) ──
+  const KNOB_START = 135;   // degrees, 0 = 3 o'clock, clockwise
+  const KNOB_SWEEP = 270;
+  const KNOB_LEDS  = 25;
+
+  function knobPt(deg, r, c) {
+    const a = deg * Math.PI / 180;
+    return `${(c + r * Math.cos(a)).toFixed(2)} ${(c + r * Math.sin(a)).toFixed(2)}`;
+  }
+
+  function knobArc(f0, f1, r, c) {
+    const a0 = KNOB_START + KNOB_SWEEP * f0, a1 = KNOB_START + KNOB_SWEEP * f1;
+    if (f1 - f0 <= 0.0001) return 'M0 0';
+    return `M${knobPt(a0, r, c)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${knobPt(a1, r, c)}`;
+  }
+
+  function knobPaths(variant, frac, on) {
+    const f = Math.max(0, Math.min(1, Number(frac) || 0));
+    const ang = KNOB_START + KNOB_SWEEP * f;
+    if (variant === 'soft') {
+      return { off: knobArc(0, 1, 22, 28), on: on ? knobArc(0, f, 22, 28) : 'M0 0', ptr: `M${knobPt(ang, 4, 28)}L${knobPt(ang, 18, 28)}` };
+    }
+    let lit = '', unlit = '';
+    for (let i = 0; i < KNOB_LEDS; i++) {
+      const k = i / (KNOB_LEDS - 1), a = KNOB_START + KNOB_SWEEP * k;
+      const seg = `M${knobPt(a, 50, 60)}L${knobPt(a, 56, 60)}`;
+      if (on && f > 0 && k <= f + 0.001) lit += seg; else unlit += seg;
+    }
+    return { off: unlit || 'M0 0', on: lit || 'M0 0', ptr: `M${knobPt(ang, 31, 60)}L${knobPt(ang, 37, 60)}` };
+  }
 
   // ─── Unified All-in-One Custom Element (WeSmartCard) ─────────────────────────
 
@@ -1884,9 +2053,87 @@
       }
     }
 
+    _knobHTML(id, variant, label) {
+      const vb = variant === 'soft' ? '0 0 56 56' : '0 0 120 120';
+      const cap = variant === 'soft' ? '' : '<circle class="k-cap" cx="60" cy="60" r="41"></circle>';
+      return `
+        <div class="mx-knob mx-knob-${variant}" id="${id}" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="100">
+          <svg viewBox="${vb}" aria-hidden="true" focusable="false">
+            <path class="k-off"></path><path class="k-on"></path>${cap}<path class="k-ptr"></path>
+          </svg>
+          <div class="mx-knob-read"><span class="k-val">—</span><span class="k-unit"></span></div>
+        </div>`;
+    }
+
+    // Draws a knob: frac 0..1, on = lit, text/unit = readout, aria = spoken value
+    _knobSet(el, frac, { on = true, text = '', unit = '', aria = '' } = {}) {
+      if (!el) return;
+      const variant = el.classList.contains('mx-knob-soft') ? 'soft' : 'led';
+      const d = knobPaths(variant, frac, on);
+      el.querySelector('.k-off')?.setAttribute('d', d.off);
+      el.querySelector('.k-on')?.setAttribute('d', d.on);
+      el.querySelector('.k-ptr')?.setAttribute('d', d.ptr);
+      el.classList.toggle('is-off', !on);
+      const v = el.querySelector('.k-val'), u = el.querySelector('.k-unit');
+      if (v) v.textContent = text;
+      if (u) u.textContent = unit;
+      el.dataset.frac = String(Math.max(0, Math.min(1, Number(frac) || 0)));
+      el.setAttribute('aria-valuenow', String(Math.round(Number(el.dataset.frac) * 100)));
+      el.setAttribute('aria-valuetext', aria || `${text}${unit ? ' ' + unit : ''}`);
+    }
+
+    // Drag (up / right = more) and keyboard. opts: step() as fraction, canUse(), onInput(frac), onCommit(frac)
+    _knobBind(el, opts) {
+      if (!el) return;
+      const step  = () => Math.max(0.001, Number(opts.step?.()) || 0.01);
+      const snap  = (f) => Math.max(0, Math.min(1, Math.round(f / step()) * step()));
+      const ok    = () => (opts.canUse ? opts.canUse() : true);
+      let drag = null;
+      el.addEventListener('pointerdown', (e) => {
+        if (!ok() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        e.preventDefault();
+        el.focus({ preventScroll: true });
+        drag = { x: e.clientX, y: e.clientY, f: Number(el.dataset.frac) || 0, last: null };
+        el.setPointerCapture?.(e.pointerId);
+        el.classList.add('dragging');
+        this._knobDragging = el;
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const f = snap(drag.f + ((drag.y - e.clientY) + (e.clientX - drag.x)) / 200);
+        if (f === drag.last) return;
+        drag.last = f;
+        opts.onInput?.(f);
+      });
+      const end = () => {
+        if (!drag) return;
+        const f = drag.last;
+        drag = null;
+        el.classList.remove('dragging');
+        this._knobDragging = null;
+        if (f != null) opts.onCommit?.(f);
+      };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+      el.addEventListener('keydown', (e) => {
+        if (!ok()) return;
+        const cur = Number(el.dataset.frac) || 0;
+        const map = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 };
+        let f = null;
+        if (e.key in map) f = snap(cur + map[e.key] * step());
+        else if (e.key === 'Home') f = 0;
+        else if (e.key === 'End') f = 1;
+        if (f == null) return;
+        e.preventDefault();
+        opts.onInput?.(f);
+        opts.onCommit?.(f);
+      });
+    }
+
     _isMixer() {
       const mode = this._mode;
-      const styled = mode === 'climate' || mode === 'climate-compact' || mode === 'media' || mode === 'garbage' || LIGHT_MODES.includes(mode);
+      const styled = mode === 'climate' || mode === 'climate-compact' || mode === 'media' || mode === 'garbage'
+        || mode === 'chart' || mode === 'history' || LIGHT_MODES.includes(mode);
       return styled && normCardStyle(this._config) === 'mixer';
     }
 
@@ -1967,9 +2214,9 @@
       }
 
       if (mx) {
-        s.setProperty('--mx-accent', mx.accent);
-        s.setProperty('--mx-tint',   mx.tint);
-        s.setProperty('--mx-glow',   mx.glow);
+        s.setProperty('--mx-accent', act.accent);
+        s.setProperty('--mx-tint',   act.accentSoft);
+        s.setProperty('--mx-glow',   act.accentGlow);
         s.setProperty('--mx-well',   mx.well);
         s.setProperty('--mx-key',    mx.key);
         s.setProperty('--mx-edge',   mx.edge);
@@ -2144,6 +2391,7 @@
               <div class="slider-fill" id="ct-fill"></div>
               <div class="slider-thumb" id="ct-thumb"></div>
             </div>
+            ${this._knobHTML('ct-knob', 'soft', 'Color temperature')}
           </div>
 
           <div class="control-row" id="color-row" style="display:none">
@@ -2257,6 +2505,7 @@
           const pct = Math.round(((curK - minK) / (maxK - minK)) * 100);
           this._q('#ct-value').textContent = `${curK} K`;
           this._setSliderPct('#ct-fill', '#ct-thumb', Math.max(0, Math.min(100, pct)));
+          this._knobSet(this._q('#ct-knob'), pct / 100, { on: isOn, text: String(curK), unit: 'K' });
           this._ctMinK = minK;
           this._ctMaxK = maxK;
         }
@@ -2316,6 +2565,27 @@
           }
         }
       );
+
+      const ctKnob = this._q('#ct-knob');
+      const ctKelvin = (f) => {
+        const minK = this._ctMinK || 2700, maxK = this._ctMaxK || 6500;
+        return Math.round((minK + f * (maxK - minK)) / 50) * 50;
+      };
+      this._knobBind(ctKnob, {
+        canUse: () => this._hass?.states?.[this._config.entity]?.state === 'on',
+        step:   () => 50 / Math.max(50, (this._ctMaxK || 6500) - (this._ctMinK || 2700)),
+        onInput: (f) => {
+          this._isDraggingCT = true;
+          const k = ctKelvin(f);
+          this._pendingCTK = k;
+          this._q('#ct-value').textContent = `${k} K`;
+          this._knobSet(ctKnob, f, { text: String(k), unit: 'K' });
+        },
+        onCommit: (f) => {
+          this._isDraggingCT = false;
+          this._callService('light', 'turn_on', { color_temp_kelvin: ctKelvin(f) });
+        },
+      });
 
       this._bindHuePicker();
     }
@@ -2788,6 +3058,13 @@
 
     // ── 4. CHART & 5. HISTORY MODES HTML & LOGIC ────────────────────────────────
 
+    // History row color: custom color, or (Mixer style) a distinct per-row color; '' = card accent
+    _histColor(i) {
+      const custom = this._entities[i]?.color;
+      if (custom && /^#[0-9A-Fa-f]{6}$/i.test(custom.trim())) return custom.trim();
+      return this._isMixer() ? this._entityColor(i) : '';
+    }
+
     _entityColor(i) {
       const custom = this._entities[i]?.color;
       if (custom && /^#[0-9A-Fa-f]{6}$/i.test(custom.trim())) {
@@ -2894,9 +3171,9 @@
       const rowsHTML = this._entities.map((cfg, i) => {
         const name = cfg.name || this._friendlyName(cfg.entity);
         const entIcon = cfg.icon || this._iconForEntity(cfg.entity);
-        const customCol = (cfg.color && /^#[0-9A-Fa-f]{6}$/i.test(cfg.color.trim())) ? cfg.color.trim() : '';
+        const customCol = this._histColor(i);
         return `
-          <div class="hist-row" data-index="${i}">
+          <div class="hist-row" data-index="${i}"${customCol ? ` style="--hc:${customCol}"` : ''}>
             <div class="hist-meta">
               <div class="hist-icon-wrap" style="${customCol ? `border-color:${customCol}55` : ''}">
                 <ha-icon id="hicon-${i}" icon="${entIcon}" style="${customCol ? `color:${customCol}` : ''}"></ha-icon>
@@ -3453,8 +3730,7 @@
       const start = now - this._hours * 3600000;
       const range = now - start;
       const valid = (history || []).filter(h => h.state !== 'unavailable' && h.state !== 'unknown');
-      const customCol = this._entities[idx]?.color;
-      const barColor  = (customCol && /^#[0-9A-Fa-f]{6}$/i.test(customCol.trim())) ? customCol.trim() : '';
+      const barColor  = this._histColor(idx);
 
       const segsHTML = valid.map((item, i) => {
         const tStart = Math.max(new Date(item.last_changed).getTime(), start);
@@ -3491,10 +3767,7 @@
       const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${toX(p.t)},${toY(p.v)}`).join(' ');
       const areaPath = `${linePath} L${toX(points[points.length - 1].t)},${H} L${toX(points[0].t)},${H} Z`;
       const gradId   = `wic-${this._uid}-${idx}-${entityId.replace(/\W/g, '-')}`;
-      const customCol = this._entities[idx]?.color;
-      const accent   = (customCol && /^#[0-9A-Fa-f]{6}$/i.test(customCol.trim()))
-        ? customCol.trim()
-        : (this._palette?.accent ?? '#D97757');
+      const accent   = this._histColor(idx) || (this._palette?.accent ?? '#D97757');
 
       return `
         <div class="linechart">
@@ -3863,6 +4136,13 @@
       return { value: attrs?.[key], pending: false };
     }
 
+    _climRange(attrs) {
+      const min = Number.isFinite(Number(attrs?.min_temp)) ? Number(attrs.min_temp) : (this._climUnit() === '°F' ? 45 : 7);
+      let max   = Number.isFinite(Number(attrs?.max_temp)) ? Number(attrs.max_temp) : (this._climUnit() === '°F' ? 95 : 35);
+      if (max <= min) max = min + 1;
+      return { min, max };
+    }
+
     _climStep(entityId, key, dir) {
       if (!this._hass) return;
       const stateObj = this._hass.states[entityId];
@@ -3975,6 +4255,7 @@
         <div class="clim-targets" id="clim-single">
           <div class="clim-stepper">
             <button type="button" class="clim-btn" data-key="temperature" data-dir="-1" aria-label="Decrease temperature"><ha-icon icon="mdi:minus"></ha-icon></button>
+            ${this._knobHTML('clim-knob', 'led', 'Temperatura target')}
             <div class="clim-target-wrap">
               <div class="clim-target" id="clim-target">—</div>
               <div class="clim-target-label">Target</div>
@@ -4128,6 +4409,15 @@
         const tEl = this._q('#clim-target');
         tEl.textContent = t.value != null ? `${this._climFmt(t.value)}°` : '—';
         tEl.classList.toggle('pending', t.pending);
+        const knob = this._q('#clim-knob');
+        if (knob && t.value != null) {
+          const { min, max } = this._climRange(attrs);
+          this._knobSet(knob, (Number(t.value) - min) / (max - min), {
+            on: !isOff && !isUnavail, text: this._climFmt(t.value), unit: `target ${unit}`,
+            aria: `${this._climFmt(t.value)} ${unit}`,
+          });
+          knob.classList.toggle('pending', t.pending);
+        }
         single.style.display = t.value == null && !isOff ? 'none' : 'flex';
       }
 
@@ -4174,6 +4464,16 @@
       });
       this._card.querySelectorAll('.clim-btn').forEach(btn => {
         btn.addEventListener('click', () => this._climStep(entity(), btn.dataset.key, Number(btn.dataset.dir)));
+      });
+      const climAttrs = () => this._hass?.states?.[entity()]?.attributes || {};
+      this._knobBind(this._q('#clim-knob'), {
+        canUse: () => { const s = this._hass?.states?.[entity()]; return Boolean(s && s.state !== 'off' && s.state !== 'unavailable'); },
+        step:   () => { const a = climAttrs(), { min, max } = this._climRange(a); return this._climStepSize(a) / (max - min); },
+        onInput: (f) => {
+          const a = climAttrs(), { min, max } = this._climRange(a), st = this._climStepSize(a);
+          const v = Math.round((min + f * (max - min)) / st) * st;
+          this._climQueue(entity(), 'temperature', Math.round(Math.min(max, Math.max(min, v)) * 100) / 100);
+        },
       });
       this._q('#clim-hvac-row')?.addEventListener('click', (e) => {
         const pill = e.target.closest('.clim-pill');
@@ -4425,6 +4725,7 @@
       <div class="mp-volume" id="mp-volume-row">
         <button type="button" class="mp-btn mp-small mp-mute" id="mp-mute" aria-label="Mute"><span class="key-led"></span><ha-icon icon="mdi:volume-high"></ha-icon></button>
         <button type="button" class="mp-vol-step" data-vstep="-1" aria-label="Volume down"><ha-icon icon="mdi:minus"></ha-icon></button>
+        ${this._knobHTML('mp-vol-knob', 'led', 'Volume')}
         <div class="mp-bar" id="mp-vol">
           <div class="mp-fill" id="mp-vol-fill" style="width:50%"></div>
         </div>
@@ -4481,6 +4782,10 @@
       if (fill) fill.style.width = `${pct}%`;
       const lbl = this._q('#mp-vol-pct');
       if (lbl) lbl.textContent = level == null ? '—' : `${pct}%`;
+      const knob = this._q('#mp-vol-knob');
+      if (knob && this._knobDragging !== knob) {
+        this._knobSet(knob, pct / 100, { on: level != null, text: level == null ? '—' : String(pct), unit: 'vol', aria: `${pct}%` });
+      }
     }
 
     _mpSetVolume(level) {
@@ -4751,6 +5056,13 @@
         canUse: () => { const s = st(); return Boolean(s && mpSupports(s, MP_FEAT.VOLUME_SET)); },
         onPreview: (pct) => this._mpRenderVolume(pct / 100),
         onCommit: (pct) => this._mpSetVolume(pct / 100),
+      });
+      const volKnob = this._q('#mp-vol-knob');
+      this._knobBind(volKnob, {
+        canUse:   () => { const s = st(); return Boolean(s && mpSupports(s, MP_FEAT.VOLUME_SET)); },
+        step:     () => 0.01,
+        onInput:  (f) => this._knobSet(volKnob, f, { text: String(Math.round(f * 100)), unit: 'vol', aria: `${Math.round(f * 100)}%` }),
+        onCommit: (f) => this._mpSetVolume(f),
       });
     }
 
@@ -6678,7 +6990,7 @@
 
       // Sync Climate Controls
       const rowClimStyle = shadow.querySelector('#row-clim-style');
-      if (rowClimStyle) rowClimStyle.style.display = (isAnyClimate || isMedia || isLightFamily || mode === 'garbage') ? 'block' : 'none';
+      if (rowClimStyle) rowClimStyle.style.display = (isAnyClimate || isMedia || isLightFamily || mode === 'garbage' || mode === 'chart' || mode === 'history') ? 'block' : 'none';
       const curCStyle = normCardStyle(c);
       shadow.querySelectorAll('.clim-style-pill').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.cstyle === curCStyle);

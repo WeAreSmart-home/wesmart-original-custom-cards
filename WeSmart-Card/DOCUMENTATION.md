@@ -93,7 +93,7 @@ sequenceDiagram
 | `bg_opacity` | `number` | `100` | Opacità dello sfondo della card da `0` a `100` (%). A `0%` la card diventa completamente trasparente e rimuove automaticamente anche bordi e ombra. |
 | `show_border` | `boolean` | `true` | Mostra o nasconde il contorno e l'ombra esterna della card (a `bg_opacity: 0` viene disattivato automaticamente). |
 | `show_footer` | `boolean` | `true` | Mostra o nasconde il footer WeSmart. |
-| `card_style` | `string` | `'normal'` | *(`light`, `climate`, `climate-compact`, `media-player`, `garbage`)* Stile grafico: `'normal'` oppure `'mixer'` (tasti con LED d'angolo, fader con meter LED tratteggiato, valori in carattere monospaziato). Il vecchio valore `'console'` (stile vintage rimosso) viene letto come `'mixer'`. Il pulsante **Reset** nella sezione Aspetto dell'editor riporta tema, colori, sfondo, opacità, bordi e stile ai valori predefiniti. |
+| `card_style` | `string` | `'normal'` | *(`light`, `climate`, `climate-compact`, `media-player`, `garbage`, `chart`, `history`)* Stile grafico: `'normal'` oppure `'mixer'` (tasti con LED d'angolo, rotelle con anello di LED o ad arco, fader con meter LED tratteggiato, valori in carattere monospaziato, superfici neutre). Il colore dei LED e dei meter è il **Colore Accento** della card (`color`, oppure il colore della luce con `dynamic_light_color`). Il vecchio valore `'console'` (stile vintage rimosso) viene letto come `'mixer'`. Il pulsante **Reset** nella sezione Aspetto dell'editor riporta tema, colori, sfondo, opacità, bordi e stile ai valori predefiniti. |
 
 #### Opzioni per `card_type: light` (Luce Unificata)
 
@@ -101,7 +101,7 @@ sequenceDiagram
 |---|---|---|---|
 | `light_layout` | `string` | `'single'` | Layout: `'single'` (1 luce con slider completi), `'list'` (multi-luce con interruttori) oppure `'expand'` (multi-luce con slider inline per riga). |
 | `slider_orientation` | `string` | `'horizontal'` | *(Layout `single` ed `expand`)* `'horizontal'` oppure `'vertical'` (fader verticali affiancati come canali di un mixer). |
-| `card_style` | `string` | `'normal'` | `'normal'` oppure `'mixer'` (fader con binario sottile, cursore con linea colorata, scala graduata e meter LED tratteggiato; tasti di accensione con LED al posto degli interruttori). |
+| `card_style` | `string` | `'normal'` | `'normal'` oppure `'mixer'` (fader con binario sottile, cursore con linea colorata, scala graduata e meter LED tratteggiato; temperatura colore su rotella ad arco; tasti di accensione con LED al posto degli interruttori). |
 | `entity` | `string` | **Obbligatorio** *(layout `single`)* | Entità `light.*` (es. `light.soggiorno`). |
 | `entities` | `array` | **Obbligatorio** *(layout `list` / `expand`)* | Array di stringhe (`light.id`) o oggetti `{ entity, name, icon }`. |
 | `title` | `string` | `'Lights'` | *(Layout `list` / `expand`)* Titolo del gruppo mostrato nell'header. |
@@ -144,7 +144,7 @@ Compatibilità: `card_type: lights` equivale a `light` con `light_layout: list`;
 | `show_fan_mode` | `boolean` | `true` | Mostra le pillole della ventola (solo se l'entità espone `fan_modes`). |
 | `show_preset_mode` | `boolean` | `true` | Mostra le pillole dei preset (solo se l'entità espone `preset_modes`). |
 | `show_humidity` | `boolean` | `true` | Mostra l'umidità attuale (solo se l'entità espone `current_humidity`). |
-| `card_style` | `string` | `'normal'` | Stile grafico (accetta anche il vecchio nome `climate_style`): `'normal'` (pillole e stepper classici) oppure `'mixer'` (tasti con LED d'angolo per modalità, ventola e preset, tasto di accensione al posto del toggle, valori in carattere monospaziato). Vale anche per `climate-compact`. |
+| `card_style` | `string` | `'normal'` | Stile grafico (accetta anche il vecchio nome `climate_style`): `'normal'` (pillole e stepper classici) oppure `'mixer'` (rotella con anello di LED per la temperatura target, trascinabile o regolabile da tastiera, tasti `− / +` ai lati; tasti con LED d'angolo per modalità, ventola e preset; tasto di accensione al posto del toggle). Vale anche per `climate-compact`. |
 
 Comportamento: i tocchi ripetuti su `+ / −` aggiornano subito il valore a schermo e vengono inviati con un'unica chiamata `climate.set_temperature` dopo una breve pausa (circa 650 ms). In modalità `heat_cool` la card mostra due target separati (*Heat to* / *Cool to*) e impedisce che il minimo superi il massimo. Il toggle di accensione riattiva l'ultima modalità HVAC usata.
 
@@ -166,7 +166,7 @@ In modalità `heat_cool` lo stepper della riga sposta l'intero intervallo (minim
 | `entity` | `string` | **Obbligatorio** | Entità `media_player.*`. |
 | `name` | `string` | `null` | Nome personalizzato. |
 | `icon` | `string` | `null` | Icona MDI personalizzata (di default `mdi:speaker`, `mdi:television` per le TV). |
-| `card_style` | `string` | `'normal'` | `'normal'` oppure `'mixer'` (tasti di trasporto con LED, barra di avanzamento con cursore, volume con meter LED tratteggiato). |
+| `card_style` | `string` | `'normal'` | `'normal'` oppure `'mixer'` (tasti di trasporto con LED, barra di avanzamento con cursore, volume su rotella con anello di LED). |
 | `show_artwork` | `boolean` | `true` | Mostra miniatura e sfondo sfocato della copertina. |
 | `show_volume` | `boolean` | `true` | Mostra barra volume e tasto muto. |
 | `show_shuffle` | `boolean` | `true` | Mostra il tasto Shuffle. |
@@ -184,7 +184,7 @@ Non serve nessuna entità, sensore o integrazione: il calendario è parte della 
 | `title` | `string` | `'Raccolta Rifiuti'` | Titolo della card. |
 | `icon` | `string` | `'mdi:trash-can-outline'` | Icona dell'header. |
 | `remind_hour` | `number` | `18` | Ora (0–23) da cui il ritiro di domani passa a "Esporre adesso" e quello di oggi viene mostrato come ritirato. |
-| `card_style` | `string` | `'normal'` | `'normal'` oppure `'mixer'` (tasti colorati per tipo di rifiuto, LED verde il giorno del ritiro e ambra quando va esposto). |
+| `card_style` | `string` | `'normal'` | `'normal'` oppure `'mixer'` (riquadri Oggi e Domani colorati per stato, righe e tasti colorati per tipo di rifiuto, LED verde il giorno del ritiro e ambra quando va esposto). |
 | `schedule` | `array` | 4 tipi di esempio | Elenco dei tipi di rifiuto (vedi sotto). |
 
 Campi di ogni elemento di `schedule`:
@@ -212,6 +212,7 @@ Lo YAML della card del catalogo (`cards/Garbage`) funziona così com'è: basta u
 | `height` | `number` | `100` | *(Solo `chart`)* Altezza in pixel dell'area del grafico SVG (`60` – `220`). |
 | `show_grid` | `boolean` | `false` | *(Solo `chart`)* Mostra le linee guida orizzontali dietro il grafico. |
 | `zoom` | `boolean` | `true` | *(Solo `chart`)* Abilita il Drag-to-Zoom interattivo col mouse o touch (doppio clic per resettare). |
+| `card_style` | `string` | `'normal'` | `'normal'` oppure `'mixer'` (selettori ore e calcolo come tasti, legenda e righe su fondo incassato, timeline più alte con griglia oraria; in `history` ogni riga senza `color` riceve un colore automatico diverso). |
 
 ---
 
@@ -389,7 +390,7 @@ When the user selects a `card_type` in the configurator:
 | `bg_opacity` | `number` | `100` | Background opacity from `0` to `100` (%). At `0%` the card becomes completely transparent and automatically removes borders and shadows. |
 | `show_border` | `boolean` | `true` | Shows or hides the outer card border and shadow (automatically disabled when `bg_opacity: 0`). |
 | `show_footer` | `boolean` | `true` | Shows or hides the bottom WeSmart status bar. |
-| `card_style` | `string` | `'normal'` | *(`light`, `climate`, `climate-compact`, `media-player`, `garbage`)* Visual style: `'normal'` or `'mixer'` (keys with corner LED, faders with dashed LED meter, monospaced values). The legacy value `'console'` (removed vintage style) is read as `'mixer'`. The **Reset** button in the editor's Appearance section restores theme, colors, background, opacity, borders and style to their defaults. |
+| `card_style` | `string` | `'normal'` | *(`light`, `climate`, `climate-compact`, `media-player`, `garbage`, `chart`, `history`)* Visual style: `'normal'` or `'mixer'` (keys with corner LED, LED-ring or arc knobs, faders with dashed LED meter, monospaced values, neutral surfaces). LEDs and meters use the card's **Accent Color** (`color`, or the light color with `dynamic_light_color`). The legacy value `'console'` (removed vintage style) is read as `'mixer'`. The **Reset** button in the editor's Appearance section restores theme, colors, background, opacity, borders and style to their defaults. |
 
 #### Options for `card_type: light` (Unified Light)
 
@@ -397,7 +398,7 @@ When the user selects a `card_type` in the configurator:
 |---|---|---|---|
 | `light_layout` | `string` | `'single'` | Layout: `'single'` (1 light with full sliders), `'list'` (multi-light with switches) or `'expand'` (multi-light with inline per-row sliders). |
 | `slider_orientation` | `string` | `'horizontal'` | *(`single` and `expand` layouts)* `'horizontal'` or `'vertical'` (vertical faders side by side like mixer channels). |
-| `card_style` | `string` | `'normal'` | `'normal'` or `'mixer'` (faders with a thin groove, cap with a colored line, scale ticks and dashed LED meter; LED power keys instead of switches). |
+| `card_style` | `string` | `'normal'` | `'normal'` or `'mixer'` (faders with a thin groove, cap with a colored line, scale ticks and dashed LED meter; color temperature on an arc knob; LED power keys instead of switches). |
 | `entity` | `string` | **Required** *(`single` layout)* | `light.*` entity ID (e.g. `light.living_room`). |
 | `entities` | `array` | **Required** *(`list` / `expand` layouts)* | Array of entity ID strings (`light.id`) or objects `{ entity, name, icon }`. |
 | `title` | `string` | `'Lights'` | *(`list` / `expand` layouts)* Group title displayed in the card header. |
@@ -440,7 +441,7 @@ Compatibility: `card_type: lights` equals `light` with `light_layout: list`; `ca
 | `show_fan_mode` | `boolean` | `true` | Shows fan pills (only if the entity exposes `fan_modes`). |
 | `show_preset_mode` | `boolean` | `true` | Shows preset pills (only if the entity exposes `preset_modes`). |
 | `show_humidity` | `boolean` | `true` | Shows the current humidity (only if the entity exposes `current_humidity`). |
-| `card_style` | `string` | `'normal'` | Visual style (the legacy name `climate_style` is still accepted): `'normal'` (classic pills and steppers) or `'mixer'` (keys with corner LEDs for mode, fan and preset, power key instead of the toggle, monospaced values). Also applies to `climate-compact`. |
+| `card_style` | `string` | `'normal'` | Visual style (the legacy name `climate_style` is still accepted): `'normal'` (classic pills and steppers) or `'mixer'` (LED-ring knob for the target temperature, draggable or keyboard-adjustable, with `− / +` keys at its sides; keys with corner LEDs for mode, fan and preset; power key instead of the toggle). Also applies to `climate-compact`. |
 
 Behavior: repeated taps on `+ / −` update the displayed value immediately and are sent as a single `climate.set_temperature` call after a short pause (about 650 ms). In `heat_cool` mode the card shows two separate setpoints (*Heat to* / *Cool to*) and keeps the low setpoint below the high one. The power toggle restores the last HVAC mode used.
 
@@ -462,7 +463,7 @@ In `heat_cool` mode the row stepper shifts the whole range (low and high togethe
 | `entity` | `string` | **Required** | A `media_player.*` entity. |
 | `name` | `string` | `null` | Custom display name. |
 | `icon` | `string` | `null` | Custom MDI icon (defaults to `mdi:speaker`, `mdi:television` for TVs). |
-| `card_style` | `string` | `'normal'` | `'normal'` or `'mixer'` (LED transport keys, progress bar with cap, volume with dashed LED meter). |
+| `card_style` | `string` | `'normal'` | `'normal'` or `'mixer'` (LED transport keys, progress bar with cap, volume on a LED-ring knob). |
 | `show_artwork` | `boolean` | `true` | Shows the artwork thumbnail and blurred background. |
 | `show_volume` | `boolean` | `true` | Shows the volume bar and mute key. |
 | `show_shuffle` | `boolean` | `true` | Shows the Shuffle key. |
@@ -480,7 +481,7 @@ No entity, sensor or integration is needed: the schedule is part of the card con
 | `title` | `string` | `'Raccolta Rifiuti'` | Card title. |
 | `icon` | `string` | `'mdi:trash-can-outline'` | Header icon. |
 | `remind_hour` | `number` | `18` | Hour (0–23) from which tomorrow's pickup turns into "Put out now" and today's is shown as collected. |
-| `card_style` | `string` | `'normal'` | `'normal'` or `'mixer'` (colored keys per waste type, green LED on collection day and amber when it must be put out). |
+| `card_style` | `string` | `'normal'` | `'normal'` or `'mixer'` (Today and Tomorrow tiles colored by status, rows and keys colored per waste type, green LED on collection day and amber when it must be put out). |
 | `schedule` | `array` | 4 sample types | List of waste types (see below). |
 
 Fields of each `schedule` item:
@@ -508,6 +509,7 @@ YAML from the catalog card (`cards/Garbage`) works as is: just use `type: custom
 | `height` | `number` | `100` | *(`chart` only)* Height in pixels of the SVG chart area (`60` – `220`). |
 | `show_grid` | `boolean` | `false` | *(`chart` only)* Renders horizontal guide lines behind the chart. |
 | `zoom` | `boolean` | `true` | *(`chart` only)* Enables interactive mouse/touch Drag-to-Zoom (double-click to reset). |
+| `card_style` | `string` | `'normal'` | `'normal'` or `'mixer'` (hour and calculation selectors as keys, legend and rows on recessed wells, taller timelines with an hour grid; in `history` each row without `color` gets its own automatic color). |
 
 ---
 
