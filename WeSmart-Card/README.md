@@ -1,4 +1,4 @@
-# WeSmart Card (`wesmart-card.js` v1.9.0-exp) — All-in-One Modular Suite
+# WeSmart Card (`wesmart-card.js` v1.9.1-exp) — All-in-One Modular Suite
 
 **[Italiano](#italiano)** | **[English](#english)**
 
@@ -20,13 +20,13 @@ Dopo aver consolidato il catalogo delle card standalone (nella cartella `cards/`
 
 ---
 
-### Tipi di Card Integrati (`card_type` — v1.9.0-exp)
+### Tipi di Card Integrati (`card_type` — v1.9.1-exp)
 
 Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla finestra di configurazione puoi selezionare tra **8 tipologie**:
 
 | `card_type` | Nome | Descrizione |
 |---|---|---|
-| **`light`** *(Default)* | **Light (Unificata)** | Un'unica card per le luci con tre layout (`light_layout`): **Singola** (1 luce con slider Luminosità, Temperatura Colore in Kelvin e Colore RGB), **Lista** (multi-luce con interruttore generale e interruttore per riga) ed **Espandibile** (multi-luce con slider inline per riga). Slider orizzontali o verticali (`slider_orientation`) e stile `normal` oppure `mixer` (fader con scala graduata e meter LED tratteggiato, temperatura colore a rotella, tasti con LED). I vecchi `card_type: lights` e `lights-expand` restano supportati. |
+| **`light`** *(Default)* | **Light (Unificata)** | Un'unica card per le luci con tre layout (`light_layout`): **Singola** (1 luce con slider Luminosità, Temperatura Colore in Kelvin e Colore RGB), **Lista** (multi-luce con interruttore generale e interruttore per riga) ed **Espandibile** (multi-luce con slider inline per riga). Slider orizzontali o verticali (`slider_orientation`) e stile `normal` oppure `mixer` (fader con scala graduata e meter LED tratteggiato, temperatura colore a rotella, tasti con LED; in verticale la luce singola diventa una strip da mixer con un fader a scelta, `fader_control`). I vecchi `card_type: lights` e `lights-expand` restano supportati. |
 | **`button`** | **Button Pad (Mixer)** | Tasto fisico da mixer in rilievo 3D (`1x1`, `2x2` o `full`) con **LED luminoso nell'angolo in alto a destra**, compatibile con luci, scene, switch e script, azioni `tap_action` / `hold_action` e visibilità icona/testo/stato personalizzabile. |
 | **`chart`** | **Chart (Grafico)** | Grafico interattivo per 1 o più entità sovrapposte con **scala Y condivisa reale** (`min / mid / max`), **colore personalizzabile per singola entità** (`Auto` o HEX/swatch da GUI), commutazione tra **Valori Puntuali (`raw`)** e **Media Ponderata (`avg`)**, Drag-to-Zoom, Tooltip hover e selettori `1h / 6h / 24h / 7d`. |
 | **`climate`** | **Climate (Termostato)** | Termostato singolo con temperatura attuale e umidità, regolazione del target con `+ / −` (tocchi rapidi raggruppati in un'unica chiamata), doppio target per la modalità `heat_cool` (*Heat to* / *Cool to*), pillole HVAC, Ventola e Preset. Bagliore arancione in riscaldamento e blu in raffreddamento. Stile selezionabile (`card_style`): `normal` oppure `mixer` (rotella con anello di LED per il target, tasti con LED d'angolo). |
@@ -96,13 +96,13 @@ After consolidating the standalone card catalog (in `cards/`) and the **Infinite
 
 ---
 
-### Integrated Card Types (`card_type` — v1.9.0-exp)
+### Integrated Card Types (`card_type` — v1.9.1-exp)
 
 When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector in the configuration dialog lets you choose among **8 card types**:
 
 | `card_type` | Name | Description |
 |---|---|---|
-| **`light`** *(Default)* | **Light (Unified)** | One card for lights with three layouts (`light_layout`): **Single** (1 light with Brightness, Kelvin Color Temperature and RGB Color sliders), **List** (multi-light with master and per-row switches) and **Expandable** (multi-light with inline per-row sliders). Horizontal or vertical sliders (`slider_orientation`) and `normal` or `mixer` style (faders with scale ticks and dashed LED meter, color temperature knob, LED keys). Legacy `card_type: lights` and `lights-expand` are still supported. |
+| **`light`** *(Default)* | **Light (Unified)** | One card for lights with three layouts (`light_layout`): **Single** (1 light with Brightness, Kelvin Color Temperature and RGB Color sliders), **List** (multi-light with master and per-row switches) and **Expandable** (multi-light with inline per-row sliders). Horizontal or vertical sliders (`slider_orientation`) and `normal` or `mixer` style (faders with scale ticks and dashed LED meter, color temperature knob, LED keys; in vertical the single light becomes a mixer channel strip with a selectable fader, `fader_control`). Legacy `card_type: lights` and `lights-expand` are still supported. |
 | **`button`** | **Button Pad (Mixer)** | Tactile 3D mixer button (`1x1`, `2x2`, or `full`) with a **recessed top-right corner LED**, compatible with lights, scenes, switches, and scripts, configurable `tap_action` / `hold_action`, and toggleable icon/name/state visibility. |
 | **`chart`** | **Chart** | Interactive chart for 1 or multiple overlaid entities featuring a **true shared Y-axis scale** (`min / mid / max`), **per-entity custom colors** (`Auto` or HEX/swatch picker in GUI), **Raw (`raw`) vs Time-Weighted Average (`avg`)** calculation modes, Drag-to-Zoom, hover Tooltip, and `1h / 6h / 24h / 7d` range pills. |
 | **`climate`** | **Climate (Thermostat)** | Single thermostat with current temperature and humidity, `+ / −` target stepper (rapid taps are merged into a single service call), dual setpoints for `heat_cool` mode (*Heat to* / *Cool to*), and HVAC, Fan and Preset pills. Orange glow while heating, blue while cooling. Selectable style (`card_style`): `normal` or `mixer` (LED-ring knob for the target, keys with corner LED). |

@@ -1,4 +1,4 @@
-# WeSmart Card (`wesmart-card.js` v1.9.0-exp) — Technical Documentation & Architecture
+# WeSmart Card (`wesmart-card.js` v1.9.1-exp) — Technical Documentation & Architecture
 
 **[Italiano](#italiano)** | **[English](#english)**
 
@@ -101,6 +101,7 @@ sequenceDiagram
 |---|---|---|---|
 | `light_layout` | `string` | `'single'` | Layout: `'single'` (1 luce con slider completi), `'list'` (multi-luce con interruttori) oppure `'expand'` (multi-luce con slider inline per riga). |
 | `slider_orientation` | `string` | `'horizontal'` | *(Layout `single` ed `expand`)* `'horizontal'` oppure `'vertical'` (fader verticali affiancati come canali di un mixer). |
+| `fader_control` | `string` | `'brightness'` | *(Layout `single`, `slider_orientation: vertical`, `card_style: mixer`)* La card diventa una **strip da mixer**: in alto le rotelle, un solo fader, sotto il tasto di accensione. Scegli quale controllo va sul fader: `'brightness'`, `'color_temp'` oppure `'hue'`; gli altri diventano rotelle. Se la luce non supporta il controllo scelto si usa il primo disponibile. Per più fader della stessa luce duplica la card e affiancala con un `fader_control` diverso. |
 | `card_style` | `string` | `'normal'` | `'normal'` oppure `'mixer'` (fader con binario sottile, cursore con linea colorata, scala graduata e meter LED tratteggiato; temperatura colore su rotella ad arco; tasti di accensione con LED al posto degli interruttori). |
 | `entity` | `string` | **Obbligatorio** *(layout `single`)* | Entità `light.*` (es. `light.soggiorno`). |
 | `entities` | `array` | **Obbligatorio** *(layout `list` / `expand`)* | Array di stringhe (`light.id`) o oggetti `{ entity, name, icon }`. |
@@ -398,6 +399,7 @@ When the user selects a `card_type` in the configurator:
 |---|---|---|---|
 | `light_layout` | `string` | `'single'` | Layout: `'single'` (1 light with full sliders), `'list'` (multi-light with switches) or `'expand'` (multi-light with inline per-row sliders). |
 | `slider_orientation` | `string` | `'horizontal'` | *(`single` and `expand` layouts)* `'horizontal'` or `'vertical'` (vertical faders side by side like mixer channels). |
+| `fader_control` | `string` | `'brightness'` | *(`single` layout, `slider_orientation: vertical`, `card_style: mixer`)* The card becomes a **mixer channel strip**: knobs on top, a single fader, the power key below it. Choose which control goes on the fader: `'brightness'`, `'color_temp'` or `'hue'`; the others become knobs. If the light does not support the chosen control, the first available one is used. For several faders of the same light, duplicate the card side by side with a different `fader_control`. |
 | `card_style` | `string` | `'normal'` | `'normal'` or `'mixer'` (faders with a thin groove, cap with a colored line, scale ticks and dashed LED meter; color temperature on an arc knob; LED power keys instead of switches). |
 | `entity` | `string` | **Required** *(`single` layout)* | `light.*` entity ID (e.g. `light.living_room`). |
 | `entities` | `array` | **Required** *(`list` / `expand` layouts)* | Array of entity ID strings (`light.id`) or objects `{ entity, name, icon }`. |

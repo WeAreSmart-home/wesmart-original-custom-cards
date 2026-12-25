@@ -5,6 +5,8 @@
  *   - 'light' : Unified light card. light_layout selects the layout:
  *                 'single' (1 light, brightness / Kelvin / hue faders), 'list' (multi-light with toggles),
  *                 'expand' (multi-light with inline faders). slider_orientation: horizontal | vertical.
+ *                 Mixer + single + vertical = channel strip: one fader (fader_control: brightness |
+ *                 color_temp | hue), the other controls as knobs, power key under the fader.
  *               Legacy card_type 'lights' and 'lights-expand' are still accepted.
  *   - 'chart'                          : Interactive single/multi-entity chart with drag-to-zoom, tooltip & time pills
  *   - 'history'                        : Multi-entity history card with per-row SVG line chart or binary timeline bar
@@ -16,13 +18,13 @@
  * Card style (card_style: normal | mixer) for light, climate, climate-compact, media-player and garbage.
  * Legacy value 'console' (removed vintage style) is read as 'mixer'.
  * Infinite Color Engine: full palette derived from a single base color (#D97757 default).
- * Version: 1.9.0-exp
+ * Version: 1.9.1-exp
  */
 
 (() => {
   'use strict';
 
-  const CARD_VERSION = '1.9.0-exp';
+  const CARD_VERSION = '1.9.1-exp';
 
   const HOURS_OPTIONS = [1, 6, 24, 168];
   const HOURS_LABELS  = { 1: '1h', 6: '6h', 24: '24h', 168: '7d' };
@@ -1772,6 +1774,53 @@
     border-color: color-mix(in srgb, var(--wc, var(--mx-accent)) 55%, var(--mx-edge));
   }
 
+  /* Channel strip (Mixer + single + vertical): knobs on top, one fader, power key below */
+  .card.style-mixer #bri-knob,
+  .card.style-mixer #hue-knob,
+  .strip-foot { display: none; }
+  .card.mx-strip { max-width: 240px; margin: 0 auto; padding: 14px 12px 12px; }
+  .card.mx-strip .header { margin-bottom: 10px; }
+  .card.mx-strip #lt-power { display: none; }
+  .card.mx-strip .entity-info { gap: 8px; min-width: 0; }
+  .card.mx-strip .icon-wrapper { width: 34px; height: 34px; }
+  .card.mx-strip .entity-name { font-size: 14px; }
+  .card.mx-strip .controls-wrapper:not(.collapsed) { max-height: none; }
+  .card.mx-strip .controls { flex-direction: column; align-items: stretch; gap: 14px; }
+  .card.mx-strip .control-row { order: 1; flex: none; align-items: center; gap: 6px; padding: 8px 4px; border-radius: 10px; background: var(--mx-well); }
+  .card.mx-strip .control-label { flex-direction: column; justify-content: center; gap: 2px; min-height: 0; text-align: center; }
+  .card.mx-strip.faders-vertical #ct-knob { margin-top: 0; }
+  .card.mx-strip.faders-vertical .control-row { justify-content: flex-start; }
+  .card.mx-strip .mx-knob { --k-size: 76px; }
+  .card.mx-strip #bri-knob .mx-knob-read,
+  .card.mx-strip #hue-knob .mx-knob-read { display: none; }
+  .card.mx-strip #hue-knob .k-on { stroke: var(--hue-color, var(--mx-accent)); }
+  .card.mx-strip #hue-knob .k-ptr { stroke: var(--hue-color, var(--text)); }
+
+  /* Knob vs fader per control */
+  .card.mx-strip #brightness-slider, .card.mx-strip #ct-slider, .card.mx-strip #hue-track { display: none; }
+  .card.mx-strip #bri-knob, .card.mx-strip #ct-knob, .card.mx-strip #hue-knob { display: block; }
+  .card.mx-strip.fader-brightness #brightness-row,
+  .card.mx-strip.fader-color_temp #ct-row,
+  .card.mx-strip.fader-hue #color-row { order: 2; background: transparent; padding: 0; }
+  .card.mx-strip.fader-brightness #brightness-slider,
+  .card.mx-strip.fader-color_temp #ct-slider,
+  .card.mx-strip.fader-hue #hue-track { display: block; }
+  .card.mx-strip.fader-brightness #bri-knob,
+  .card.mx-strip.fader-color_temp #ct-knob,
+  .card.mx-strip.fader-hue #hue-knob { display: none; }
+  .card.mx-strip .slider-wrapper { margin: 4px auto 0; height: 230px; }
+  .card.mx-strip.fader-brightness #brightness-row .control-value,
+  .card.mx-strip.fader-color_temp #ct-row .control-value,
+  .card.mx-strip.fader-hue #color-row .control-value {
+    order: 3; margin-top: 6px; padding: 4px 10px; border-radius: 6px; background: var(--mx-well); font-size: 14px;
+  }
+
+  /* Power key under the fader */
+  .card.mx-strip .strip-foot { display: block; margin-top: 12px; }
+  .card.mx-strip .strip-key { width: 100%; height: 48px; gap: 8px; }
+  .card.mx-strip .strip-key-label { font-size: 13px; font-weight: 600; }
+  .card.mx-strip .footer { margin-top: 10px; }
+
   @media (prefers-reduced-motion: reduce) {
     .card.style-mixer .gb-item.led-urgent .key-led { animation: none; }
   }
@@ -1962,6 +2011,7 @@
         if (sz === '2x2') return { columns: 6, rows: 3, min_columns: 4, min_rows: 2 };
         if (sz === '1x1') return { columns: 3, rows: 2, min_columns: 2, min_rows: 2 };
       }
+      if (this._isStrip()) return { columns: 3, min_columns: 3, max_columns: 6 };
       return { columns: 12, min_columns: 6 };
     }
 
@@ -2130,6 +2180,15 @@
       });
     }
 
+    _isStrip() {
+      return this._mode === 'single' && this._isMixer() && this._config.slider_orientation === 'vertical';
+    }
+
+    _faderControl() {
+      const v = String(this._config.fader_control || 'brightness');
+      return ['brightness', 'color_temp', 'hue'].includes(v) ? v : 'brightness';
+    }
+
     _isMixer() {
       const mode = this._mode;
       const styled = mode === 'climate' || mode === 'climate-compact' || mode === 'media' || mode === 'garbage'
@@ -2291,7 +2350,8 @@
       const hasBorder = this._config.show_border !== false && bgOpacity > 0;
       const btnSizeCls = mode === 'button' ? ` size-${this._config.button_size || '1x1'}` : '';
       const climStyleCls = (this._isMixer() ? ' style-mixer' : '')
-        + ((mode === 'single' || mode === 'expand') && this._config.slider_orientation === 'vertical' ? ' faders-vertical' : '');
+        + ((mode === 'single' || mode === 'expand') && this._config.slider_orientation === 'vertical' ? ' faders-vertical' : '')
+        + (this._isStrip() ? ' mx-strip' : '');
       this._mpStopTimer();
       this._gbStopTimer();
       this._card = document.createElement('div');
@@ -2380,6 +2440,7 @@
               <div class="slider-fill" id="brightness-fill"></div>
               <div class="slider-thumb" id="brightness-thumb"></div>
             </div>
+            ${this._knobHTML('bri-knob', 'led', 'Brightness')}
           </div>
 
           <div class="control-row" id="ct-row" style="display:none">
@@ -2403,8 +2464,15 @@
               <div class="slider-fill" style="display:none"></div>
               <div class="slider-thumb" id="hue-thumb" style="left:0%"></div>
             </div>
+            ${this._knobHTML('hue-knob', 'soft', 'Color')}
           </div>
         </div>
+      </div>
+
+      <div class="strip-foot">
+        <button type="button" class="lt-key strip-key" id="lt-power-strip" aria-label="Power">
+          <span class="key-led"></span><ha-icon icon="mdi:power"></ha-icon><span class="strip-key-label" id="strip-key-label">Off</span>
+        </button>
       </div>
 
       <div class="footer" style="${this._config.show_footer === false ? 'display:none' : ''}">
@@ -2465,6 +2533,9 @@
       this._q('#toggle').classList.toggle('active', isOn);
       this._q('#toggle-input').checked = isOn;
       this._q('#lt-power')?.classList.toggle('on', isOn && !isUnavail);
+      this._q('#lt-power-strip')?.classList.toggle('on', isOn && !isUnavail);
+      const stripLbl = this._q('#strip-key-label');
+      if (stripLbl) stripLbl.textContent = isUnavail ? '—' : (isOn ? 'On' : 'Off');
 
       const wrapper = this._q('#controls-wrapper');
       if (wrapper) {
@@ -2488,6 +2559,7 @@
           const pct = attrs.brightness ? Math.round(attrs.brightness / 2.55) : 100;
           this._q('#brightness-value').textContent = `${pct}%`;
           this._setSliderPct('#brightness-fill', '#brightness-thumb', pct);
+          this._knobSet(this._q('#bri-knob'), pct / 100, { on: isOn, text: String(pct), unit: '%' });
         }
       } else {
         brightnessRow.style.display = 'none';
@@ -2527,6 +2599,16 @@
         colorRow.style.display = 'none';
       }
 
+      // Channel strip: the chosen control is the fader; falls back to the first visible one
+      if (this._isStrip()) {
+        const shown = (sel) => this._q(sel)?.style.display !== 'none';
+        const avail = [['brightness', '#brightness-row'], ['color_temp', '#ct-row'], ['hue', '#color-row']]
+          .filter(([, sel]) => shown(sel)).map(([k]) => k);
+        const want  = this._faderControl();
+        const fc    = avail.includes(want) ? want : (avail[0] || 'brightness');
+        ['brightness', 'color_temp', 'hue'].forEach(k => this._card.classList.toggle(`fader-${k}`, k === fc));
+      }
+
       const parts = this._config.entity.split('.');
       this._q('#footer-text').textContent = parts[1]?.replace(/_/g, ' ') || '—';
     }
@@ -2534,7 +2616,38 @@
     _bindSingleEvents() {
       this._q('#toggle')?.addEventListener('click', (e) => { e.preventDefault(); this._toggleSingle(); });
       this._q('#lt-power')?.addEventListener('click', () => this._toggleSingle());
+      this._q('#lt-power-strip')?.addEventListener('click', () => this._toggleSingle());
       this._q('#icon-btn')?.addEventListener('click', () => this._toggleSingle());
+
+      const isLightOn = () => this._hass?.states?.[this._config.entity]?.state === 'on';
+      const briKnob = this._q('#bri-knob');
+      this._knobBind(briKnob, {
+        canUse: isLightOn,
+        step:   () => 0.01,
+        onInput: (f) => {
+          this._isDraggingBrightness = true;
+          const pct = Math.round(f * 100);
+          this._q('#brightness-value').textContent = `${pct}%`;
+          this._knobSet(briKnob, f, { text: String(pct), unit: '%' });
+        },
+        onCommit: (f) => {
+          this._isDraggingBrightness = false;
+          this._callService('light', 'turn_on', { brightness: Math.max(1, Math.round(f * 255)) });
+        },
+      });
+      this._knobBind(this._q('#hue-knob'), {
+        canUse: isLightOn,
+        step:   () => 1 / 360,
+        onInput: (f) => {
+          this._isDraggingHue = true;
+          this._pendingHue    = f * 360;
+          this._setHueThumb(f * 360);
+        },
+        onCommit: (f) => {
+          this._isDraggingHue = false;
+          this._callService('light', 'turn_on', { hs_color: [Math.round(f * 360) % 360, 100] });
+        },
+      });
 
       this._bindSlider(
         '#brightness-slider',
@@ -5285,7 +5398,7 @@
         track.classList.remove('dragging');
         this._isDraggingHue = false;
         if (this._pendingHue != null) {
-          this._callService('light', 'turn_on', { hs_color: [Math.round(this._pendingHue), 1.0] });
+          this._callService('light', 'turn_on', { hs_color: [Math.round(this._pendingHue) % 360, 100] });
         }
         document.removeEventListener('mousemove', onMove);
         document.removeEventListener('mouseup',   onEnd);
@@ -5311,6 +5424,12 @@
       this._placeSlider(null, thumb, pct);
       thumb.style.setProperty('--hue-color', `hsl(${Math.round(hue)}, 100%, 50%)`);
       this._q('#hue-value').textContent = `${Math.round(hue)}°`;
+      const knob = this._q('#hue-knob');
+      if (knob) {
+        knob.style.setProperty('--hue-color', `hsl(${Math.round(hue)}, 100%, 50%)`);
+        const on = this._hass?.states?.[this._config.entity]?.state === 'on';
+        this._knobSet(knob, hue / 360, { on, text: `${Math.round(hue)}`, unit: '°' });
+      }
     }
 
     _bindSlider(selector, onMove, onEnd) {
@@ -5911,6 +6030,15 @@
                 <button type="button" class="theme-pill orient-pill" data-orient="vertical"><ha-icon icon="mdi:arrow-up-down" style="--mdc-icon-size:16px"></ha-icon><span>Verticale (Fader)</span></button>
               </div>
             </div>
+            <div id="row-fader-control" style="display:none">
+              <div class="field-label">Controllo sul Fader (fader_control)</div>
+              <div class="theme-pills" style="grid-template-columns:repeat(3,1fr)">
+                <button type="button" class="theme-pill fader-pill" data-fader="brightness"><ha-icon icon="mdi:brightness-6" style="--mdc-icon-size:16px"></ha-icon><span>Luminosità</span></button>
+                <button type="button" class="theme-pill fader-pill" data-fader="color_temp"><ha-icon icon="mdi:thermometer" style="--mdc-icon-size:16px"></ha-icon><span>Kelvin</span></button>
+                <button type="button" class="theme-pill fader-pill" data-fader="hue"><ha-icon icon="mdi:palette-outline" style="--mdc-icon-size:16px"></ha-icon><span>Colore</span></button>
+              </div>
+              <div class="toggle-desc" style="margin-top:6px">Strip Mixer verticale: un solo fader, gli altri controlli diventano rotelle. Per più fader della stessa luce duplica la card e scegli un controllo diverso.</div>
+            </div>
             <div id="controls-single-only">
               <div class="toggle-row">
                 <div class="toggle-info">
@@ -6345,6 +6473,9 @@
       // Slider orientation (horizontal / vertical)
       shadow.querySelectorAll('.orient-pill').forEach(btn => {
         btn.addEventListener('click', () => this._updateConfig({ slider_orientation: btn.dataset.orient }));
+      });
+      shadow.querySelectorAll('.fader-pill').forEach(btn => {
+        btn.addEventListener('click', () => this._updateConfig({ fader_control: btn.dataset.fader }));
       });
 
       // Accordion headers
@@ -6987,6 +7118,10 @@
       if (rowOrient) rowOrient.style.display = (mode === 'single' || mode === 'expand') ? 'block' : 'none';
       const curOrient = c.slider_orientation === 'vertical' ? 'vertical' : 'horizontal';
       shadow.querySelectorAll('.orient-pill').forEach(btn => btn.classList.toggle('active', btn.dataset.orient === curOrient));
+      const rowFader = shadow.querySelector('#row-fader-control');
+      if (rowFader) rowFader.style.display = (mode === 'single' && curOrient === 'vertical' && normCardStyle(c) === 'mixer') ? 'block' : 'none';
+      const curFader = ['color_temp', 'hue'].includes(c.fader_control) ? c.fader_control : 'brightness';
+      shadow.querySelectorAll('.fader-pill').forEach(btn => btn.classList.toggle('active', btn.dataset.fader === curFader));
 
       // Sync Climate Controls
       const rowClimStyle = shadow.querySelector('#row-clim-style');
@@ -7109,6 +7244,7 @@
       if (next.temp_step == null) delete next.temp_step;
       if (next.card_style) delete next.climate_style;
       if (!next.light_layout) delete next.light_layout;
+      if (!next.fader_control || next.fader_control === 'brightness') delete next.fader_control;
       if (next.schedule == null) delete next.schedule;
       if (next.title == null || next.title === '') delete next.title;
       this._config = next;
