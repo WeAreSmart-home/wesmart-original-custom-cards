@@ -18,13 +18,13 @@
  * Card style (card_style: normal | mixer) for light, climate, climate-compact, media-player and garbage.
  * Legacy value 'console' (removed vintage style) is read as 'mixer'.
  * Infinite Color Engine: full palette derived from a single base color (#D97757 default).
- * Version: 1.9.4-exp
+ * Version: 1.9.5-exp
  */
 
 (() => {
   'use strict';
 
-  const CARD_VERSION = '1.9.4-exp';
+  const CARD_VERSION = '1.9.5-exp';
 
   const HOURS_OPTIONS = [1, 6, 24, 168];
   const HOURS_LABELS  = { 1: '1h', 6: '6h', 24: '24h', 168: '7d' };
@@ -1785,6 +1785,12 @@
   .card.mx-strip .entity-name { font-size: 13px; }
   .card.mx-strip .entity-state { display: none; }
   .card.mx-strip .icon-wrapper { width: 30px; height: 30px; }
+  .card.mx-strip .header { justify-content: center; }
+  .card.mx-strip .entity-info { justify-content: center; flex: 1; }
+  .card.mx-strip.strip-head-name .icon-wrapper { display: none; }
+  .card.mx-strip.strip-head-name .entity-name { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card.mx-strip.strip-head-name .entity-details { min-width: 0; flex: 1; }
+  .card.mx-strip.strip-head-icon .entity-details { display: none; }
   .card.mx-strip .footer { display: none; }
   .card.mx-strip .controls-wrapper:not(.collapsed) { max-height: none; }
   .card.mx-strip .controls { flex-direction: column; align-items: stretch; gap: 12px; }
@@ -2336,7 +2342,7 @@
       const btnSizeCls = mode === 'button' ? ` size-${this._config.button_size || '1x1'}` : '';
       const climStyleCls = (this._isMixer() ? ' style-mixer' : '')
         + ((mode === 'single' || mode === 'expand') && this._config.slider_orientation === 'vertical' ? ' faders-vertical' : '')
-        + (this._isStrip() ? ' mx-strip' : '');
+        + (this._isStrip() ? ` mx-strip strip-head-${this._config.strip_header === 'icon' ? 'icon' : 'name'}` : '');
       this._mpStopTimer();
       this._gbStopTimer();
       this._card = document.createElement('div');
@@ -6022,6 +6028,11 @@
                 <button type="button" class="theme-pill fader-pill" data-fader="color_temp"><ha-icon icon="mdi:thermometer" style="--mdc-icon-size:16px"></ha-icon><span>Kelvin</span></button>
                 <button type="button" class="theme-pill fader-pill" data-fader="hue"><ha-icon icon="mdi:palette-outline" style="--mdc-icon-size:16px"></ha-icon><span>Colore</span></button>
               </div>
+              <div class="field-label" style="margin-top:10px">Intestazione Strip (strip_header)</div>
+              <div class="theme-pills" style="grid-template-columns:repeat(2,1fr)">
+                <button type="button" class="theme-pill strip-head-pill" data-shead="name"><ha-icon icon="mdi:format-text" style="--mdc-icon-size:16px"></ha-icon><span>Nome</span></button>
+                <button type="button" class="theme-pill strip-head-pill" data-shead="icon"><ha-icon icon="mdi:lightbulb-outline" style="--mdc-icon-size:16px"></ha-icon><span>Icona</span></button>
+              </div>
               <div class="toggle-desc" style="margin-top:6px">Strip Mixer verticale: un solo fader, gli altri controlli diventano rotelle. Per più fader della stessa luce duplica la card e scegli un controllo diverso.</div>
             </div>
             <div id="controls-single-only">
@@ -6458,6 +6469,9 @@
       // Slider orientation (horizontal / vertical)
       shadow.querySelectorAll('.orient-pill').forEach(btn => {
         btn.addEventListener('click', () => this._updateConfig({ slider_orientation: btn.dataset.orient }));
+      });
+      shadow.querySelectorAll('.strip-head-pill').forEach(btn => {
+        btn.addEventListener('click', () => this._updateConfig({ strip_header: btn.dataset.shead }));
       });
       shadow.querySelectorAll('.fader-pill').forEach(btn => {
         btn.addEventListener('click', () => this._updateConfig({ fader_control: btn.dataset.fader }));
@@ -7107,6 +7121,8 @@
       if (rowFader) rowFader.style.display = (mode === 'single' && curOrient === 'vertical' && normCardStyle(c) === 'mixer') ? 'block' : 'none';
       const curFader = ['color_temp', 'hue'].includes(c.fader_control) ? c.fader_control : 'brightness';
       shadow.querySelectorAll('.fader-pill').forEach(btn => btn.classList.toggle('active', btn.dataset.fader === curFader));
+      const curSHead = c.strip_header === 'icon' ? 'icon' : 'name';
+      shadow.querySelectorAll('.strip-head-pill').forEach(btn => btn.classList.toggle('active', btn.dataset.shead === curSHead));
 
       // Sync Climate Controls
       const rowClimStyle = shadow.querySelector('#row-clim-style');
@@ -7230,6 +7246,7 @@
       if (next.card_style) delete next.climate_style;
       if (!next.light_layout) delete next.light_layout;
       if (!next.fader_control || next.fader_control === 'brightness') delete next.fader_control;
+      if (next.strip_header !== 'icon') delete next.strip_header;
       if (next.schedule == null) delete next.schedule;
       if (next.title == null || next.title === '') delete next.title;
       this._config = next;
