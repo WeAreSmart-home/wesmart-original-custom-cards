@@ -1,4 +1,4 @@
-# WeSmart Card (`wesmart-card.js` v1.9.3-exp) — Technical Documentation & Architecture
+# WeSmart Card (`wesmart-card.js` v1.9.4-exp) — Technical Documentation & Architecture
 
 **[Italiano](#italiano)** | **[English](#english)**
 

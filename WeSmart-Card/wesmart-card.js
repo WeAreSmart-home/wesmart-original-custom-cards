@@ -18,13 +18,13 @@
  * Card style (card_style: normal | mixer) for light, climate, climate-compact, media-player and garbage.
  * Legacy value 'console' (removed vintage style) is read as 'mixer'.
  * Infinite Color Engine: full palette derived from a single base color (#D97757 default).
- * Version: 1.9.3-exp
+ * Version: 1.9.4-exp
  */
 
 (() => {
   'use strict';
 
-  const CARD_VERSION = '1.9.3-exp';
+  const CARD_VERSION = '1.9.4-exp';
 
   const HOURS_OPTIONS = [1, 6, 24, 168];
   const HOURS_LABELS  = { 1: '1h', 6: '6h', 24: '24h', 168: '7d' };
@@ -1794,7 +1794,10 @@
   .card.mx-strip .control-value { font-size: 11px; color: var(--text-muted); }
   .card.mx-strip.faders-vertical #ct-knob { margin-top: 0; }
   .card.mx-strip.faders-vertical .control-row { justify-content: flex-start; }
-  .card.mx-strip .mx-knob { --k-size: 46px; }
+  .card.mx-strip .mx-knob,
+  .card.mx-strip #ct-knob,
+  .card.mx-strip #bri-knob,
+  .card.mx-strip #hue-knob { --k-size: 46px; }
   .card.mx-strip #bri-knob .mx-knob-read,
   .card.mx-strip #hue-knob .mx-knob-read { display: none; }
   .card.mx-strip #hue-knob .k-ptr { stroke: var(--hue-color, var(--mx-accent)); }
