@@ -13,7 +13,8 @@
  *   - 'climate-compact' (alias 'climate-list') : Multi-zone compact climate list with inline target steppers
  *   - 'media-player'    (alias 'media')        : Media player with artwork, seekable progress, transport, volume & source
  *   - 'garbage'         (alias 'waste')        : Waste collection calendar (weekly days, every N weeks), no integration needed
- * Card style (card_style: normal | console) for light, climate, climate-compact, media-player and garbage.
+ * Card style (card_style: normal | mixer) for light, climate, climate-compact, media-player and garbage.
+ * Legacy value 'console' (removed vintage style) is read as 'mixer'.
  * Infinite Color Engine: full palette derived from a single base color (#D97757 default).
  * Version: 1.8.0-exp
  */
@@ -54,6 +55,26 @@
     { id: 'chart',         mode: 'chart',   category: 'Graphs',   icon: 'mdi:chart-areaspline',     name: 'Chart',         sub: 'Grafico Zoom & Tooltip' },
     { id: 'history',       mode: 'history', category: 'Graphs',   icon: 'mdi:chart-timeline',       name: 'History',       sub: 'Storico per ogni riga' },
   ];
+
+  // ─── Mixer style palette (card_style: mixer) ─────────────────────────────────
+  // Single source of truth: change these values to re-color the whole Mixer style.
+  // Applied as --mx-* CSS variables by _applyPalette(). bg/surface are used only when no bg_color is set.
+  const MIXER_COLORS = {
+    dark: {
+      accent: '#F26B1D', tint: 'rgba(242, 107, 29, 0.20)', glow: 'rgba(242, 107, 29, 0.35)',
+      bg: '#1E2026', surface: '#26282F', well: '#121317', key: '#2A2D34', edge: '#3F434C', off: '#454952',
+    },
+    light: {
+      accent: '#E8590C', tint: 'rgba(232, 89, 12, 0.16)', glow: 'rgba(232, 89, 12, 0.25)',
+      bg: '#FFFFFF', surface: '#F5F5F2', well: '#E9E9E4', key: '#FBFBF9', edge: '#CFCFC8', off: '#C9C9C2',
+    },
+  };
+
+  // card_style normalization: 'normal' | 'mixer' (legacy 'console' / climate_style alias -> mixer)
+  function normCardStyle(cfg) {
+    const v = String(cfg?.card_style || cfg?.climate_style || 'normal').toLowerCase().trim();
+    return (v === 'mixer' || v === 'console') ? 'mixer' : 'normal';
+  }
 
   function resolveModeFromType(cardType) {
     if (!cardType) return null;
@@ -136,8 +157,6 @@
     TURN_ON: 128, TURN_OFF: 256, VOLUME_STEP: 1024, SELECT_SOURCE: 2048, STOP: 4096,
     PLAY: 16384, SHUFFLE: 32768, REPEAT: 262144,
   };
-  const MP_SEGS_PROGRESS = 32;
-  const MP_SEGS_VOLUME   = 20;
   const MP_STATE_LABELS  = {
     playing: 'Playing', paused: 'Paused', idle: 'Idle', off: 'Off', on: 'On',
     buffering: 'Buffering', standby: 'Standby', unavailable: 'Unavailable',
@@ -1175,166 +1194,8 @@
   .cc-target.pending { opacity: 0.6; }
   .cc-unit { font-size: 10px; font-weight: 400; opacity: 0.6; margin-left: 1px; }
 
-  /* ── 9. Climate Console Style (climate_style: console) — physical mixer-desk look ── */
+  /* ── 9. Mixer-only elements (hidden in normal style) ── */
   .clim-power-key, .key-led { display: none; }
-  .card.style-console .toggle-switch { display: none; }
-  .card.style-console::before { display: none; }
-
-  .card.style-console .clim-power-key,
-  .card.style-console .clim-btn,
-  .card.style-console .clim-pill,
-  .card.style-console .cc-step {
-    position: relative;
-    background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    color: var(--text-muted);
-    box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.16),
-      inset 0 -3px 0 rgba(0, 0, 0, 0.45),
-      0 3px 8px rgba(0, 0, 0, 0.40),
-      0 0 0 3px rgba(0, 0, 0, 0.30);
-    transition: transform 0.09s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s ease, color 0.2s ease, border-color 0.2s ease;
-  }
-  .card.style-console .clim-power-key:active,
-  .card.style-console .clim-btn:active,
-  .card.style-console .clim-pill:active,
-  .card.style-console .cc-step:active,
-  .card.style-console .clim-pill.active {
-    transform: translateY(2px);
-    box-shadow:
-      inset 0 2px 4px rgba(0, 0, 0, 0.45),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.30),
-      0 1px 2px rgba(0, 0, 0, 0.35),
-      0 0 0 3px rgba(0, 0, 0, 0.30);
-  }
-  .card.style-console .clim-btn:hover,
-  .card.style-console .clim-pill:hover,
-  .card.style-console .cc-step:hover { color: var(--text); background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%); }
-
-  /* Recessed corner LED */
-  .card.style-console .key-led {
-    display: block;
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.14);
-    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.55), 0 0 0 1.5px rgba(0, 0, 0, 0.45);
-    transition: background 0.2s ease, box-shadow 0.2s ease;
-  }
-  .card.style-console .clim-pill.active .key-led,
-  .card.style-console .clim-power-key.on .key-led {
-    background: var(--led, var(--accent));
-    box-shadow: 0 0 4px var(--led, var(--accent)), 0 0 10px var(--led, var(--accent)), inset 0 0 1.5px #fff;
-  }
-  .card.style-console .clim-pill.active { --led: var(--accent); }
-  .card.style-console .clim-pill.active[data-hvac="cool"] { --led: var(--cool); }
-  .card.style-console .clim-pill.active[data-hvac="off"]  { --led: #E5484D; }
-  .card.style-console .clim-power-key.on { --led: var(--clim); }
-
-  /* Power key replaces the toggle */
-  .card.style-console .clim-power-key {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 40px;
-    border-radius: 10px;
-    cursor: pointer;
-    flex-shrink: 0;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .card.style-console .clim-power-key ha-icon { --mdc-icon-size: 18px; }
-  .card.style-console .clim-power-key.on { color: var(--clim); }
-
-  /* LCD readout */
-  .card.style-console .clim-display { padding-bottom: 16px; }
-  .card.style-console .clim-readout {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 12px 12px 14px;
-    border-radius: 14px;
-    background: rgba(0, 0, 0, 0.45);
-    box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.05);
-  }
-  .card.style-console .clim-cur,
-  .card.style-console .clim-target,
-  .card.style-console .cc-target,
-  .card.style-console .cc-current {
-    font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
-    letter-spacing: -0.01em;
-  }
-  .card.style-console .clim-cur {
-    font-size: 52px;
-    font-weight: 400;
-    color: var(--clim);
-    text-shadow: 0 0 10px var(--clim-glow), 0 0 22px var(--clim-glow);
-  }
-  .card.style-console .clim-cur-unit { color: var(--clim); opacity: 0.7; font-size: 18px; }
-  .card.style-console .clim-cur-label,
-  .card.style-console .clim-meta { color: hsla(0, 0%, 100%, 0.38); }
-  .card.style-console .clim-target-wrap {
-    padding: 6px 10px 5px;
-    border-radius: 9px;
-    background: rgba(0, 0, 0, 0.45);
-    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.05);
-  }
-  .card.style-console .clim-target { font-weight: 500; text-shadow: 0 0 8px var(--clim-glow); }
-  .card.style-console .clim-targets.range .clim-target.lo { text-shadow: 0 0 8px var(--accent-glow); }
-  .card.style-console .clim-targets.range .clim-target.hi { text-shadow: 0 0 8px var(--cool-glow); }
-  .card.style-console .clim-target-label { color: hsla(0, 0%, 100%, 0.38); }
-  .card.style-console .clim-btn { width: 44px; height: 40px; border-radius: 10px; }
-  .card.style-console .clim-targets.range .clim-btn { width: 36px; height: 36px; }
-
-  /* Mode / Fan / Preset as a bank of latching keys */
-  .card.style-console .clim-pills {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
-    gap: 10px;
-    padding: 4px 3px 3px;
-  }
-  .card.style-console .clim-pill {
-    flex-direction: column;
-    justify-content: center;
-    gap: 4px;
-    min-height: 40px;
-    padding: 8px 6px 6px;
-    border-radius: 10px;
-    font-size: 10px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-  .card.style-console #clim-hvac-row .clim-pill { min-height: 56px; }
-  .card.style-console .clim-pill ha-icon { --mdc-icon-size: 18px; margin: 0; }
-  .card.style-console .clim-pill.active { border-color: rgba(255, 255, 255, 0.10); color: var(--led); }
-  .card.style-console .clim-pill.active[data-hvac="off"] { color: var(--text); }
-
-  /* Compact console: keycap steppers + mini LCDs */
-  .card.mode-climate-compact.style-console .cc-stepper {
-    background: transparent;
-    border: none;
-    overflow: visible;
-    gap: 8px;
-    padding: 3px;
-  }
-  .card.mode-climate-compact.style-console .cc-step { width: 30px; height: 30px; border-radius: 8px; }
-  .card.mode-climate-compact.style-console .cc-target,
-  .card.mode-climate-compact.style-console .cc-current {
-    padding: 4px 6px;
-    border-radius: 7px;
-    border: none;
-    background: rgba(0, 0, 0, 0.45);
-    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.05);
-    font-weight: 500;
-  }
-  .card.mode-climate-compact.style-console .cc-target { color: var(--accent); text-shadow: 0 0 8px var(--accent-glow); }
-  .card.mode-climate-compact.style-console .cc-row.cooling .cc-target { color: var(--cool); text-shadow: 0 0 8px var(--cool-glow); }
-  .card.mode-climate-compact.style-console .cc-current { color: hsla(0, 0%, 100%, 0.6); }
 
   /* ── 10. Media Player Mode (mode-media) ── */
   .card.mode-media { padding: 18px 18px 14px; }
@@ -1374,7 +1235,6 @@
   .mp-track-title { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; line-height: 1.25; }
   .mp-track-artist { font-size: 13px; font-weight: 500; color: var(--text-muted); margin-top: 4px; }
   .mp-track-album { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
-  .mp-lcd-row { display: none; }
 
   .mp-progress { display: flex; align-items: center; gap: 10px; margin: 12px 0 10px; }
   .mp-time { font-size: 11px; color: var(--text-dim); width: 38px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
@@ -1388,7 +1248,6 @@
     box-shadow: 0 0 8px var(--accent-glow); opacity: 0; transition: opacity 0.15s ease;
   }
   .mp-bar:not(.no-seek):hover .mp-fill::after, .mp-bar.dragging .mp-fill::after, #mp-vol .mp-fill::after { opacity: 1; }
-  .mp-segs { display: none; }
 
   .mp-buttons { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 10px; }
   .mp-btn {
@@ -1423,116 +1282,9 @@
   }
   .card.mode-media.mp-off .mp-progress,
   .card.mode-media.mp-off .mp-volume { opacity: 0.35; pointer-events: none; }
-  .card.mode-media.mp-off:not(.style-console) .mp-volume { display: none !important; }
+  .card.mode-media.mp-off .mp-volume { display: none !important; }
   :host(.is-light) .mp-art-bg.has-art { opacity: 0.5; filter: blur(26px) saturate(1.5) brightness(1.15); }
   :host(.is-light) .mp-art-overlay { opacity: 0.9; }
-  .card.mode-media.style-console.mp-off .mp-track-title,
-  .card.mode-media.style-console.mp-off .mp-track-artist,
-  .card.mode-media.style-console.mp-off .mp-lcd-row,
-  .card.mode-media.style-console.mp-off .mp-thumb ha-icon { color: hsla(0, 0%, 100%, 0.28); text-shadow: none; }
-
-  /* ── 11. Media Player Console Style (hi-fi deck) ── */
-  .card.mode-media.style-console .mp-power,
-  .card.mode-media.style-console .mp-btn,
-  .card.mode-media.style-console .mp-vol-step {
-    position: relative;
-    background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    color: var(--text-muted);
-    box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.16),
-      inset 0 -3px 0 rgba(0, 0, 0, 0.45),
-      0 3px 8px rgba(0, 0, 0, 0.40),
-      0 0 0 3px rgba(0, 0, 0, 0.30);
-    transition: transform 0.09s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s ease, color 0.2s ease;
-    filter: none;
-  }
-  .card.mode-media.style-console .mp-power:active,
-  .card.mode-media.style-console .mp-btn:active,
-  .card.mode-media.style-console .mp-vol-step:active,
-  .card.mode-media.style-console .mp-btn.active,
-  .card.mode-media.style-console .mp-play.playing,
-  .card.mode-media.style-console .mp-power.on {
-    transform: translateY(2px);
-    box-shadow:
-      inset 0 2px 4px rgba(0, 0, 0, 0.45),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.30),
-      0 1px 2px rgba(0, 0, 0, 0.35),
-      0 0 0 3px rgba(0, 0, 0, 0.30);
-  }
-  .card.mode-media.style-console .mp-btn:hover { color: var(--text); background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%); }
-  .card.mode-media.style-console .mp-power { width: 48px; height: 40px; border-radius: 10px; }
-  .card.mode-media.style-console .mp-power.on { color: var(--accent); --led: var(--accent); }
-  .card.mode-media.style-console .mp-power.on .key-led,
-  .card.mode-media.style-console .mp-btn.led-on .key-led {
-    background: var(--led, var(--accent));
-    box-shadow: 0 0 4px var(--led, var(--accent)), 0 0 10px var(--led, var(--accent)), inset 0 0 1.5px #fff;
-  }
-  .card.mode-media.style-console .mp-btn.mp-mute.led-on { --led: #E5484D; color: #E5484D; }
-
-  .card.mode-media.style-console .mp-screen {
-    margin: 0; height: auto; border-radius: 14px; padding: 0;
-    background: rgba(0, 0, 0, 0.5);
-    box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.05);
-  }
-  .card.mode-media.style-console .mp-art-bg,
-  .card.mode-media.style-console .mp-art-overlay { display: none; }
-  .card.mode-media.style-console .mp-screen-content { padding: 12px 14px 6px; gap: 12px; }
-  .card.mode-media.style-console .mp-thumb {
-    width: 58px; height: 58px; border-radius: 8px; border-color: rgba(255, 255, 255, 0.06);
-    box-shadow: none; background: rgba(255, 255, 255, 0.03); filter: saturate(0.85) contrast(1.05);
-  }
-  .card.mode-media.style-console .mp-thumb ha-icon { --mdc-icon-size: 26px; color: var(--accent); opacity: 0.6; }
-  .card.mode-media.style-console .mp-track-title,
-  .card.mode-media.style-console .mp-track-artist,
-  .card.mode-media.style-console .mp-track-album,
-  .card.mode-media.style-console .mp-lcd-row,
-  .card.mode-media.style-console .mp-vol-pct,
-  .card.mode-media.style-console .mp-source select {
-    font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
-  }
-  .card.mode-media.style-console .mp-track-title {
-    font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.02em;
-    color: var(--accent); text-shadow: 0 0 8px var(--accent-glow), 0 0 18px var(--accent-glow);
-  }
-  .card.mode-media.style-console .mp-track-artist { font-size: 12px; color: var(--accent); opacity: 0.7; }
-  .card.mode-media.style-console .mp-track-album { font-size: 10.5px; color: hsla(0, 0%, 100%, 0.35); }
-  .card.mode-media.style-console .mp-lcd-row {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 4px 14px 10px; font-size: 11px; letter-spacing: 0.06em;
-    color: var(--accent); text-shadow: 0 0 6px var(--accent-glow);
-  }
-  .card.mode-media.style-console .mp-lcd-row .dim { color: hsla(0, 0%, 100%, 0.35); text-shadow: none; }
-
-  .card.mode-media.style-console .mp-progress { margin: 14px 0 14px; }
-  .card.mode-media.style-console .mp-time { display: none; }
-  .card.mode-media.style-console .mp-bar {
-    height: 16px; padding: 3px; border-radius: 6px; background: rgba(0, 0, 0, 0.45);
-    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.05);
-  }
-  .card.mode-media.style-console .mp-fill { display: none; }
-  .card.mode-media.style-console .mp-segs { display: grid; gap: 3px; height: 100%; pointer-events: none; }
-  .card.mode-media.style-console .mp-segs i { border-radius: 2px; background: rgba(255, 255, 255, 0.07); transition: background 0.15s ease, box-shadow 0.15s ease; }
-  .card.mode-media.style-console .mp-segs i.on { background: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
-  .card.mode-media.style-console #mp-vol .mp-segs i.on.hot { background: #E5484D; box-shadow: 0 0 6px rgba(229, 72, 77, 0.5); }
-
-  .card.mode-media.style-console .mp-buttons { gap: 10px; margin-bottom: 16px; }
-  .card.mode-media.style-console .mp-btn { width: 50px; height: 44px; border-radius: 10px; }
-  .card.mode-media.style-console .mp-btn.mp-small { width: 38px; height: 34px; border-radius: 9px; }
-  .card.mode-media.style-console .mp-play { width: 66px; height: 50px; color: var(--accent); }
-  .card.mode-media.style-console .mp-play.off { color: var(--text-muted); }
-  .card.mode-media.style-console .mp-btn.active { color: var(--accent); }
-  .card.mode-media.style-console .mp-vol-step {
-    display: flex; align-items: center; justify-content: center; width: 38px; height: 34px;
-    border-radius: 9px; cursor: pointer; flex-shrink: 0; -webkit-tap-highlight-color: transparent;
-  }
-  .card.mode-media.style-console .mp-vol-step ha-icon { --mdc-icon-size: 16px; }
-  .card.mode-media.style-console .mp-vol-pct { color: var(--accent); text-shadow: 0 0 6px var(--accent-glow); }
-  .card.mode-media.style-console .mp-source select {
-    border: none; border-radius: 8px; background: rgba(0, 0, 0, 0.45); color: var(--accent);
-    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.05);
-  }
-
   /* ── 12. Light family: vertical faders (slider_orientation: vertical) ── */
   .lt-key { display: none; }
   .hue-slider .slider-thumb { background: var(--hue-color, #fff); }
@@ -1570,127 +1322,6 @@
   .card.faders-vertical .slider-val { text-align: center; min-width: 0; }
   .card.faders-vertical .light-item.expanded .expand-panel { max-height: 260px; }
 
-  /* ── 13. Light family Console Style (modern mixer) ── */
-  .card.style-console .lt-key {
-    display: flex; align-items: center; justify-content: center; position: relative;
-    width: 48px; height: 40px; border-radius: 10px; cursor: pointer; flex-shrink: 0;
-    background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.10); color: var(--text-muted);
-    box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.16),
-      inset 0 -3px 0 rgba(0, 0, 0, 0.45),
-      0 3px 8px rgba(0, 0, 0, 0.40),
-      0 0 0 3px rgba(0, 0, 0, 0.30);
-    transition: transform 0.09s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s ease, color 0.2s ease;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .card.style-console .lt-key ha-icon { --mdc-icon-size: 18px; }
-  .card.style-console .lt-key.row-key { width: 44px; height: 32px; border-radius: 8px; }
-  .card.style-console .lt-key.row-key ha-icon { --mdc-icon-size: 15px; }
-  .card.style-console .lt-key:active,
-  .card.style-console .lt-key.on {
-    transform: translateY(2px);
-    box-shadow:
-      inset 0 2px 4px rgba(0, 0, 0, 0.45),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.30),
-      0 1px 2px rgba(0, 0, 0, 0.35),
-      0 0 0 3px rgba(0, 0, 0, 0.30);
-  }
-  .card.style-console .lt-key.on { color: var(--accent); }
-  .card.style-console .lt-key.on .key-led {
-    background: var(--accent);
-    box-shadow: 0 0 4px var(--accent), 0 0 10px var(--accent), inset 0 0 1.5px #fff;
-  }
-  .card.style-console .lt-key.row-key .key-led { top: 4px; right: 4px; width: 5px; height: 5px; }
-  .card.style-console .row-toggle { display: none; }
-  .card.style-console .light-row { padding-right: 6px; }
-  .card.style-console .light-item.expanded { background: rgba(0, 0, 0, 0.18); }
-
-  /* Fader channel (single): groove + LED strip + metal knob with scale ticks */
-  .card.style-console .controls { gap: 18px; }
-  .card.style-console .slider-wrapper {
-    height: 44px; margin: 0 12px; overflow: visible; border: none; border-radius: 0;
-    background: transparent !important;
-  }
-  .card.style-console .slider-wrapper::before {
-    content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 6px; transform: translateY(-50%);
-    border-radius: 3px; background: rgba(0, 0, 0, 0.85);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.07);
-  }
-  .card.style-console .slider-wrapper::after {
-    content: ''; position: absolute; inset: 4px 0; pointer-events: none;
-    background: repeating-linear-gradient(90deg, hsla(0, 0%, 100%, 0.18) 0 1px, transparent 1px 10%);
-    -webkit-mask: linear-gradient(to bottom, #000 0 24%, transparent 24% 76%, #000 76% 100%);
-            mask: linear-gradient(to bottom, #000 0 24%, transparent 24% 76%, #000 76% 100%);
-  }
-  .card.style-console .slider-wrapper.ct-slider::before { background: linear-gradient(90deg, #E8874A, #F5C890 45%, #FFF4E8 68%, #C8E2FF); }
-  .card.style-console .slider-wrapper.hue-slider::before {
-    background: linear-gradient(90deg, hsl(0,85%,55%), hsl(60,85%,55%), hsl(120,75%,50%), hsl(180,80%,50%), hsl(240,85%,60%), hsl(300,80%,55%), hsl(360,85%,55%));
-  }
-  .card.style-console .slider-wrapper.ct-slider .slider-fill,
-  .card.style-console .slider-wrapper.hue-slider .slider-fill { display: none !important; }
-  .card.style-console .slider-fill {
-    top: 50%; bottom: auto; height: 4px; transform: translateY(-50%); z-index: 1;
-    border: none; border-radius: 2px; background: var(--accent);
-    box-shadow: 0 0 8px var(--accent-glow), 0 0 2px var(--accent);
-  }
-  .card.style-console .slider-thumb,
-  .card.style-console .exp-thumb {
-    z-index: 2; width: 22px; height: 38px; border-radius: 5px;
-    background: linear-gradient(90deg, #2a2624 0%, #57504b 22%, #3b3532 50%, #57504b 78%, #2a2624 100%) !important;
-    border: 1px solid rgba(0, 0, 0, 0.65);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-    transform: translate(-50%, -50%) !important;
-  }
-  .card.style-console .slider-thumb::after,
-  .card.style-console .exp-thumb::after {
-    content: ''; position: absolute; left: 50%; top: 5px; bottom: 5px; width: 2px; transform: translateX(-50%);
-    border-radius: 1px; background: var(--cap-line, var(--accent)); box-shadow: 0 0 6px var(--cap-line, var(--accent));
-  }
-  .card.style-console .hue-slider .slider-thumb { --cap-line: var(--hue-color, #fff); border: 1px solid rgba(0, 0, 0, 0.65); }
-  .card.style-console .ct-slider .slider-thumb, .card.style-console .colortemp-track .exp-thumb { --cap-line: #FFF4E8; }
-
-  /* Fader (single) vertical */
-  .card.style-console.faders-vertical .slider-wrapper { width: 56px; height: 190px; margin: 10px auto; }
-  .card.style-console.faders-vertical .slider-wrapper::before { left: 50%; right: auto; top: 0; bottom: 0; width: 6px; height: auto; transform: translateX(-50%); }
-  .card.style-console.faders-vertical .slider-wrapper::after {
-    inset: 0 6px;
-    background: repeating-linear-gradient(0deg, hsla(0, 0%, 100%, 0.18) 0 1px, transparent 1px 10%);
-    -webkit-mask: linear-gradient(to right, #000 0 22%, transparent 22% 78%, #000 78% 100%);
-            mask: linear-gradient(to right, #000 0 22%, transparent 22% 78%, #000 78% 100%);
-  }
-  .card.style-console.faders-vertical .slider-wrapper.ct-slider::before { background: linear-gradient(0deg, #E8874A, #F5C890 45%, #FFF4E8 68%, #C8E2FF); }
-  .card.style-console.faders-vertical .slider-wrapper.hue-slider::before {
-    background: linear-gradient(0deg, hsl(0,85%,55%), hsl(60,85%,55%), hsl(120,75%,50%), hsl(180,80%,50%), hsl(240,85%,60%), hsl(300,80%,55%), hsl(360,85%,55%));
-  }
-  .card.style-console.faders-vertical .slider-fill {
-    top: auto; bottom: 0; left: 50%; right: auto; width: 4px; height: auto; transform: translateX(-50%);
-  }
-  .card.style-console.faders-vertical .slider-thumb,
-  .card.style-console.faders-vertical .exp-thumb {
-    width: 40px; height: 22px; top: auto;
-    background: linear-gradient(180deg, #2a2624 0%, #57504b 22%, #3b3532 50%, #57504b 78%, #2a2624 100%) !important;
-    transform: translate(-50%, 50%) !important;
-  }
-  .card.style-console.faders-vertical .slider-thumb::after,
-  .card.style-console.faders-vertical .exp-thumb::after { left: 5px; right: 5px; top: 50%; bottom: auto; width: auto; height: 2px; transform: translateY(-50%); }
-
-  /* Fader (expand rows) */
-  .card.style-console .slider-track-wrap { height: 34px; }
-  .card.style-console .slider-track {
-    height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.85);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.07);
-  }
-  .card.style-console .colortemp-track { background: linear-gradient(to right, #E8874A 0%, #F5C890 45%, #FFF4E8 68%, #C8E2FF 100%); }
-  .card.style-console .brightness-track .exp-fill { box-shadow: 0 0 8px var(--accent-glow); }
-  .card.style-console .exp-thumb { width: 16px; height: 28px; border-radius: 4px; top: 50%; }
-  .card.style-console.faders-vertical .slider-track-wrap { width: 46px; height: 140px; }
-  .card.style-console.faders-vertical .slider-track { width: 6px; height: 100%; }
-  .card.style-console.faders-vertical .colortemp-track { background: linear-gradient(to top, #E8874A 0%, #F5C890 45%, #FFF4E8 68%, #C8E2FF 100%); }
-  .card.style-console.faders-vertical .exp-thumb { width: 32px; height: 18px; }
-  .card.style-console .slider-val { font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace; color: var(--accent); }
-  .card.style-console .control-value { font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace; color: var(--accent); }
-
   /* ── 14. Garbage Mode (mode-garbage) ── */
   .card.mode-garbage { --gb-ok: #3DBE7A; --gb-warn: #F2A33A; }
   .card.mode-garbage.gb-today  { border-color: color-mix(in srgb, var(--gb-ok) 35%, var(--border)); }
@@ -1700,7 +1331,6 @@
   .card.gb-urgent .gb-dot { background: var(--gb-warn); box-shadow: 0 0 6px var(--gb-warn); animation: gb-pulse 1.6s ease-in-out infinite; }
   @keyframes gb-pulse { 50% { opacity: 0.35; } }
 
-  .gb-lcd { display: none; }
   .gb-hero {
     display: grid; grid-template-columns: 1fr 1px 1fr; gap: 14px;
     padding: 14px; border-radius: var(--radius-sm);
@@ -1736,68 +1366,277 @@
   .gb-when { font-size: 12.5px; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
   .card.mode-garbage .footer { margin-top: 14px; }
 
-  /* ── 15. Garbage Console Style (collection panel with LED keys) ── */
-  .card.mode-garbage.style-console .gb-lcd {
-    display: flex; flex-direction: column; gap: 4px;
-    margin-bottom: 16px; padding: 12px 14px; border-radius: 12px;
-    background: rgba(0, 0, 0, 0.5);
-    box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.05);
-    font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
-  }
-  .card.mode-garbage.style-console .gb-lcd-main {
-    font-size: 15px; font-weight: 500; letter-spacing: 0.03em; color: var(--accent);
-    text-shadow: 0 0 8px var(--accent-glow), 0 0 18px var(--accent-glow);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .card.mode-garbage.style-console .gb-lcd-sub {
-    display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: 0.08em;
-    color: hsla(0, 0%, 100%, 0.38);
-  }
-  .card.mode-garbage.style-console.gb-urgent .gb-lcd-main,
-  .card.mode-garbage.style-console.gb-urgent #gb-lcd-phase { color: var(--gb-warn); text-shadow: 0 0 8px rgba(242, 163, 58, 0.5); }
-  .card.mode-garbage.style-console.gb-today:not(.gb-urgent) .gb-lcd-main,
-  .card.mode-garbage.style-console.gb-today:not(.gb-urgent) #gb-lcd-phase { color: var(--gb-ok); text-shadow: 0 0 8px rgba(61, 190, 122, 0.5); }
 
-  .card.mode-garbage.style-console .gb-hero { background: transparent; border: none; padding: 0 2px; }
-  .card.mode-garbage.style-console .gb-divider { background: rgba(0, 0, 0, 0.45); box-shadow: 1px 0 0 rgba(255, 255, 255, 0.05); }
-  .card.mode-garbage.style-console .gb-group-label,
-  .card.mode-garbage.style-console .gb-phase,
-  .card.mode-garbage.style-console .gb-when,
-  .card.mode-garbage.style-console .gb-row-days { font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace; }
-  .card.mode-garbage.style-console .gb-ico {
-    width: 44px; height: 40px;
-    background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.16),
-      inset 0 -3px 0 rgba(0, 0, 0, 0.45),
-      0 3px 8px rgba(0, 0, 0, 0.40),
-      0 0 0 3px rgba(0, 0, 0, 0.30);
+  /* ── 15. Mixer Style (card_style: mixer) ──────────────────────────────────────
+     Keys + LED knobs: "Controller" variant. Faders with dashed LED meter: "Software" variant.
+     Palette: --mx-* variables, set from the MIXER_COLORS constant in _applyPalette(). */
+  .card.style-mixer {
+    --mx-mono:    'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+    --accent:        var(--mx-accent);
+    --accent-soft:   var(--mx-tint);
+    --accent-glow:   var(--mx-glow);
+    --accent-border: var(--mx-accent);
+    --clim:          var(--mx-accent);
+    border-radius: 12px;
   }
-  .card.mode-garbage.style-console .gb-item.led-today .gb-ico,
-  .card.mode-garbage.style-console .gb-item.led-urgent .gb-ico {
-    transform: translateY(2px);
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.30), 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(0, 0, 0, 0.30);
+  .card.style-mixer:not(.no-border) { border-color: var(--card-border) !important; }
+  .card.style-mixer { box-shadow: none !important; }
+  .card.style-mixer::before { display: none; }
+  .card.style-mixer .toggle-switch,
+  .card.style-mixer .row-toggle { display: none; }
+
+  /* Keys with corner LED */
+  .card.style-mixer .lt-key,
+  .card.style-mixer .clim-power-key,
+  .card.style-mixer .clim-btn,
+  .card.style-mixer .clim-pill,
+  .card.style-mixer .cc-step,
+  .card.style-mixer .mp-power,
+  .card.style-mixer .mp-btn,
+  .card.style-mixer .mp-vol-step {
+    position: relative;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--mx-key);
+    border: 1px solid var(--mx-edge);
+    border-radius: 10px;
+    color: var(--text-muted);
+    box-shadow: none;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+    -webkit-tap-highlight-color: transparent;
   }
-  .card.mode-garbage.style-console .gb-item.led-today  { --led: var(--gb-ok); }
-  .card.mode-garbage.style-console .gb-item.led-urgent { --led: var(--gb-warn); }
-  .card.mode-garbage.style-console .gb-item.led-soon   { --led: color-mix(in srgb, var(--gb-warn) 60%, transparent); }
-  .card.mode-garbage.style-console .gb-item.led-today .key-led,
-  .card.mode-garbage.style-console .gb-item.led-urgent .key-led,
-  .card.mode-garbage.style-console .gb-item.led-soon .key-led {
-    background: var(--led);
-    box-shadow: 0 0 4px var(--led), 0 0 10px var(--led), inset 0 0 1.5px #fff;
+  .card.style-mixer .lt-key:hover,
+  .card.style-mixer .clim-btn:hover,
+  .card.style-mixer .clim-pill:hover,
+  .card.style-mixer .cc-step:hover,
+  .card.style-mixer .mp-btn:hover,
+  .card.style-mixer .mp-vol-step:hover { color: var(--text); background: var(--mx-key); border-color: var(--mx-edge); }
+  .card.style-mixer .lt-key:active,
+  .card.style-mixer .clim-btn:active,
+  .card.style-mixer .clim-pill:active,
+  .card.style-mixer .cc-step:active,
+  .card.style-mixer .mp-btn:active,
+  .card.style-mixer .mp-vol-step:active { transform: translateY(1px); }
+  .card.style-mixer .lt-key:focus-visible,
+  .card.style-mixer .clim-btn:focus-visible,
+  .card.style-mixer .clim-pill:focus-visible,
+  .card.style-mixer .mp-btn:focus-visible { outline: 2px solid var(--mx-accent); outline-offset: 2px; }
+
+  .card.style-mixer .key-led {
+    display: block; position: absolute; top: 6px; right: 6px;
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--mx-off);
+    transition: background 0.15s ease, box-shadow 0.15s ease;
   }
-  .card.mode-garbage.style-console .gb-item.led-urgent .key-led { animation: gb-pulse 1.6s ease-in-out infinite; }
-  .card.mode-garbage.style-console .gb-row { padding: 6px 4px; }
-  .card.mode-garbage.style-console .gb-row:hover { background: transparent; }
-  .card.mode-garbage.style-console .gb-when {
-    padding: 4px 8px; border-radius: 6px; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase;
-    background: rgba(0, 0, 0, 0.45); color: var(--accent);
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
-    text-shadow: 0 0 6px var(--accent-glow);
+  .card.style-mixer .lt-key.on,
+  .card.style-mixer .clim-power-key.on,
+  .card.style-mixer .clim-pill.active,
+  .card.style-mixer .mp-power.on,
+  .card.style-mixer .mp-btn.led-on {
+    color: var(--text); background: var(--mx-tint); border-color: var(--mx-accent);
   }
-  :host(.is-light) .card.mode-garbage.style-console .gb-lcd-sub { color: hsla(0, 0%, 100%, 0.55); }
+  .card.style-mixer .lt-key.on .key-led,
+  .card.style-mixer .clim-power-key.on .key-led,
+  .card.style-mixer .clim-pill.active .key-led,
+  .card.style-mixer .mp-power.on .key-led,
+  .card.style-mixer .mp-btn.led-on .key-led { background: var(--mx-accent); box-shadow: 0 0 6px var(--mx-accent); }
+
+  /* Light family keys */
+  .card.style-mixer .lt-key { width: 52px; height: 44px; flex-shrink: 0; }
+  .card.style-mixer .lt-key ha-icon { --mdc-icon-size: 18px; }
+  .card.style-mixer .lt-key.row-key { width: 44px; height: 34px; border-radius: 8px; }
+  .card.style-mixer .lt-key.row-key ha-icon { --mdc-icon-size: 15px; }
+  .card.style-mixer .lt-key.row-key .key-led { top: 4px; right: 4px; width: 6px; height: 6px; }
+  .card.style-mixer .light-row { padding-right: 6px; }
+
+  /* Values in mono, like a desk readout */
+  .card.style-mixer .control-value,
+  .card.style-mixer .slider-val,
+  .card.style-mixer .clim-cur,
+  .card.style-mixer .clim-target,
+  .card.style-mixer .cc-target,
+  .card.style-mixer .cc-current,
+  .card.style-mixer .mp-time,
+  .card.style-mixer .mp-vol-pct { font-family: var(--mx-mono); font-variant-numeric: tabular-nums; }
+  .card.style-mixer .control-value,
+  .card.style-mixer .slider-val { color: var(--text); }
+
+  /* Fader (single, horizontal): groove + cap, dashed LED meter below */
+  .card.style-mixer .slider-wrapper {
+    height: 46px; border: none; border-radius: 0; overflow: visible;
+    background: transparent;
+  }
+  .card.style-mixer .slider-wrapper::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 14px; height: 4px;
+    border-radius: 2px; background: var(--mx-well);
+  }
+  .card.style-mixer .slider-wrapper::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 4px; height: 8px; pointer-events: none;
+    background: repeating-linear-gradient(90deg, var(--mx-off) 0 5px, transparent 5px 7px);
+    opacity: 0.55;
+  }
+  .card.style-mixer .slider-wrapper.ct-slider::before {
+    background: linear-gradient(90deg, #E8874A, #F5C890 45%, #FFF4E8 68%, #C8E2FF);
+  }
+  .card.style-mixer .slider-wrapper.hue-slider { background: transparent; }
+  .card.style-mixer .slider-wrapper.hue-slider::before {
+    background: linear-gradient(90deg, hsl(0,85%,55%), hsl(60,85%,55%), hsl(120,75%,50%), hsl(180,80%,50%), hsl(240,85%,60%), hsl(300,80%,55%), hsl(360,85%,55%));
+  }
+  .card.style-mixer .slider-wrapper.ct-slider::after,
+  .card.style-mixer .slider-wrapper.hue-slider::after,
+  .card.style-mixer .slider-wrapper.ct-slider .slider-fill,
+  .card.style-mixer .slider-wrapper.hue-slider .slider-fill { display: none !important; }
+  .card.style-mixer .slider-fill {
+    top: auto; bottom: 4px; height: 8px; z-index: 1;
+    border: none; border-radius: 0;
+    background: repeating-linear-gradient(90deg, var(--mx-accent) 0 5px, transparent 5px 7px);
+    transition: width 0.05s linear;
+  }
+  .card.style-mixer .slider-thumb {
+    z-index: 2; top: 16px; width: 18px; height: 30px; border-radius: 3px;
+    background: var(--mx-key) !important; border: 1px solid var(--mx-edge);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    transform: translate(-50%, -50%) !important;
+  }
+  .card.style-mixer .slider-thumb::after {
+    content: ''; position: absolute; left: 50%; top: 4px; bottom: 4px; width: 2px; transform: translateX(-50%);
+    background: var(--cap-line, var(--mx-accent));
+  }
+  .card.style-mixer .hue-slider .slider-thumb { --cap-line: var(--hue-color, #fff); }
+  .card.style-mixer .ct-slider .slider-thumb { --cap-line: #F5C890; }
+
+  /* Fader (single, vertical): scale ticks, groove, cap, dashed meter on the right */
+  .card.style-mixer.faders-vertical .slider-wrapper {
+    width: 64px; height: 212px; margin: 4px auto;
+    background: repeating-linear-gradient(0deg, var(--mx-off) 0 1px, transparent 1px 12.5%) left top / 10px 100% no-repeat;
+  }
+  .card.style-mixer.faders-vertical .slider-wrapper.hue-slider { background: repeating-linear-gradient(0deg, var(--mx-off) 0 1px, transparent 1px 12.5%) left top / 10px 100% no-repeat; }
+  .card.style-mixer.faders-vertical .slider-wrapper::before { left: 28px; right: auto; top: 0; bottom: 0; width: 4px; height: auto; }
+  .card.style-mixer.faders-vertical .slider-wrapper::after {
+    left: auto; right: 0; top: 0; bottom: 0; width: 8px; height: auto;
+    background: repeating-linear-gradient(0deg, var(--mx-off) 0 5px, transparent 5px 7px);
+  }
+  .card.style-mixer.faders-vertical .slider-wrapper.ct-slider::before { background: linear-gradient(0deg, #E8874A, #F5C890 45%, #FFF4E8 68%, #C8E2FF); }
+  .card.style-mixer.faders-vertical .slider-wrapper.hue-slider::before {
+    background: linear-gradient(0deg, hsl(0,85%,55%), hsl(60,85%,55%), hsl(120,75%,50%), hsl(180,80%,50%), hsl(240,85%,60%), hsl(300,80%,55%), hsl(360,85%,55%));
+  }
+  .card.style-mixer.faders-vertical .slider-fill {
+    top: auto; bottom: 0; left: auto; right: 0; width: 8px;
+    background: repeating-linear-gradient(0deg, var(--mx-accent) 0 5px, transparent 5px 7px);
+    transition: height 0.05s linear;
+  }
+  .card.style-mixer.faders-vertical .slider-thumb {
+    top: auto; left: 30px; width: 38px; height: 18px;
+    transform: translate(-50%, 50%) !important;
+  }
+  .card.style-mixer.faders-vertical .slider-thumb::after { left: 4px; right: 4px; top: 50%; bottom: auto; width: auto; height: 2px; transform: translateY(-50%); }
+
+  /* Fader (expand rows) */
+  .card.style-mixer .slider-track-wrap { height: 36px; }
+  .card.style-mixer .slider-track { height: 4px; border-radius: 2px; background: var(--mx-well); margin-top: -12px; }
+  .card.style-mixer .colortemp-track { background: linear-gradient(to right, #E8874A 0%, #F5C890 45%, #FFF4E8 68%, #C8E2FF 100%); }
+  .card.style-mixer .brightness-track::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 14px; height: 7px; pointer-events: none;
+    background: repeating-linear-gradient(90deg, var(--mx-off) 0 5px, transparent 5px 7px); opacity: 0.55;
+  }
+  .card.style-mixer .brightness-track .exp-fill {
+    position: absolute; left: 0; top: 14px; height: 7px; z-index: 1; border-radius: 0;
+    background: repeating-linear-gradient(90deg, var(--mx-accent) 0 5px, transparent 5px 7px);
+  }
+  .card.style-mixer .exp-thumb {
+    z-index: 2; width: 14px; height: 24px; border-radius: 3px;
+    background: var(--mx-key); border: 1px solid var(--mx-edge); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+  }
+  .card.style-mixer .exp-thumb::after {
+    content: ''; position: absolute; left: 50%; top: 4px; bottom: 4px; width: 2px; transform: translateX(-50%);
+    background: var(--mx-accent);
+  }
+  .card.style-mixer .colortemp-track .exp-thumb::after { background: #F5C890; }
+  .card.style-mixer.faders-vertical .slider-track-wrap { width: 44px; height: 150px; }
+  .card.style-mixer.faders-vertical .slider-track { width: 4px; height: 100%; margin-top: 0; margin-left: -14px; }
+  .card.style-mixer.faders-vertical .colortemp-track { background: linear-gradient(to top, #E8874A 0%, #F5C890 45%, #FFF4E8 68%, #C8E2FF 100%); }
+  .card.style-mixer.faders-vertical .brightness-track::after {
+    left: 14px; right: auto; top: 0; bottom: 0; width: 7px; height: auto;
+    background: repeating-linear-gradient(0deg, var(--mx-off) 0 5px, transparent 5px 7px);
+  }
+  .card.style-mixer.faders-vertical .brightness-track .exp-fill {
+    left: 14px; top: auto; bottom: 0; width: 7px;
+    background: repeating-linear-gradient(0deg, var(--mx-accent) 0 5px, transparent 5px 7px);
+  }
+  .card.style-mixer.faders-vertical .exp-thumb { width: 30px; height: 14px; }
+  .card.style-mixer.faders-vertical .exp-thumb::after { left: 4px; right: 4px; top: 50%; bottom: auto; width: auto; height: 2px; transform: translateY(-50%); }
+
+  /* Climate */
+  .card.style-mixer .clim-power-key { width: 52px; height: 44px; flex-shrink: 0; }
+  .card.style-mixer .clim-power-key ha-icon { --mdc-icon-size: 18px; }
+  .card.style-mixer .clim-btn { width: 48px; height: 44px; font-size: 20px; }
+  .card.style-mixer .clim-targets.range .clim-btn { width: 40px; height: 40px; }
+  .card.style-mixer .clim-pills { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+  .card.style-mixer .clim-pill {
+    min-height: 44px; padding: 0 10px; font-size: 13px; font-weight: 600;
+    text-transform: none; letter-spacing: 0;
+  }
+  .card.style-mixer .clim-pill ha-icon { --mdc-icon-size: 16px; margin: 0; }
+  .card.style-mixer .clim-pill.active[data-hvac="cool"] { background: var(--cool-soft); border-color: var(--cool); }
+  .card.style-mixer .clim-pill.active[data-hvac="cool"] .key-led { background: var(--cool); box-shadow: 0 0 6px var(--cool); }
+  .card.style-mixer .clim-pill.active[data-hvac="off"] { background: var(--mx-key); border-color: var(--mx-edge); }
+  .card.style-mixer .clim-pill.active[data-hvac="off"] .key-led { background: var(--text-muted); box-shadow: none; }
+  .card.mode-climate-compact.style-mixer .cc-stepper { background: transparent; border: none; overflow: visible; gap: 6px; }
+  .card.mode-climate-compact.style-mixer .cc-step { width: 34px; height: 34px; border-radius: 8px; }
+  .card.mode-climate-compact.style-mixer .cc-target {
+    padding: 4px 8px; border-radius: 6px; border: none; background: var(--mx-well); color: var(--text);
+  }
+  .card.mode-climate-compact.style-mixer .cc-row.heating .cc-target { color: var(--mx-accent); }
+  .card.mode-climate-compact.style-mixer .cc-row.cooling .cc-target { color: var(--cool); }
+
+  /* Media player */
+  .card.mode-media.style-mixer .mp-power { width: 52px; height: 44px; }
+  .card.mode-media.style-mixer .mp-buttons { display: grid; grid-template-columns: 1fr 1fr 1.6fr 1fr 1fr; gap: 8px; }
+  .card.mode-media.style-mixer .mp-btn,
+  .card.mode-media.style-mixer .mp-btn.mp-small { width: auto; height: 52px; }
+  .card.mode-media.style-mixer .mp-btn.hidden { display: none; }
+  .card.mode-media.style-mixer .mp-play { color: var(--text); }
+  .card.mode-media.style-mixer .mp-play.off { color: var(--text-muted); }
+  .card.mode-media.style-mixer .mp-btn.mp-mute.led-on .key-led { background: #E5484D; box-shadow: 0 0 6px #E5484D; }
+  .card.mode-media.style-mixer .mp-btn.mp-mute.led-on { border-color: #E5484D; background: rgba(229, 72, 77, 0.14); }
+  .card.mode-media.style-mixer .mp-bar { height: 8px; border-radius: 4px; background: var(--mx-well); }
+  .card.mode-media.style-mixer .mp-fill { border-radius: 4px; }
+  .card.mode-media.style-mixer .mp-fill::after {
+    opacity: 1; right: -8px; width: 16px; height: 24px; border-radius: 6px;
+    background: var(--mx-key); border: 1px solid var(--mx-edge); box-shadow: none;
+  }
+  .card.mode-media.style-mixer #mp-vol { height: 10px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--mx-off) 0 5px, transparent 5px 7px); }
+  .card.mode-media.style-mixer #mp-vol .mp-fill { border-radius: 0; background: repeating-linear-gradient(90deg, var(--mx-accent) 0 5px, transparent 5px 7px); }
+  .card.mode-media.style-mixer #mp-vol .mp-fill::after { display: none; }
+  .card.mode-media.style-mixer .mp-vol-step,
+  .card.mode-media.style-mixer .mp-volume .mp-btn.mp-mute { width: 44px; height: 40px; flex-shrink: 0; }
+  .card.mode-media.style-mixer .mp-vol-step ha-icon { --mdc-icon-size: 16px; }
+  .card.mode-media.style-mixer .mp-vol-pct { color: var(--text); }
+
+  /* Garbage: colored keycap tiles per waste type */
+  .card.mode-garbage.style-mixer .gb-hero { background: transparent; border: none; padding: 0; }
+  .card.mode-garbage.style-mixer .gb-ico {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: color-mix(in srgb, var(--wc-on) 16%, var(--mx-key));
+    border: 1px solid color-mix(in srgb, var(--wc-on) 45%, var(--mx-edge));
+  }
+  .card.mode-garbage.style-mixer .gb-item.led-today  { --led: var(--gb-ok); }
+  .card.mode-garbage.style-mixer .gb-item.led-urgent { --led: var(--gb-warn); }
+  .card.mode-garbage.style-mixer .gb-item.led-soon   { --led: color-mix(in srgb, var(--gb-warn) 60%, transparent); }
+  .card.mode-garbage.style-mixer .gb-item.led-today .key-led,
+  .card.mode-garbage.style-mixer .gb-item.led-urgent .key-led,
+  .card.mode-garbage.style-mixer .gb-item.led-soon .key-led { background: var(--led); box-shadow: 0 0 6px var(--led); }
+  .card.mode-garbage.style-mixer .gb-item.led-urgent .key-led { animation: gb-pulse 1.6s ease-in-out infinite; }
+  .card.mode-garbage.style-mixer .gb-row { padding: 8px 10px; border-radius: 10px; background: var(--mx-well); }
+  .card.mode-garbage.style-mixer .gb-list { gap: 6px; }
+  .card.mode-garbage.style-mixer .gb-when {
+    padding: 4px 8px; border-radius: 6px; font-family: var(--mx-mono); font-size: 12px;
+    background: var(--mx-key); border: 1px solid var(--mx-edge); color: var(--text);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card.style-mixer .gb-item.led-urgent .key-led { animation: none; }
+  }
   `;
 
   // ─── Unified All-in-One Custom Element (WeSmartCard) ─────────────────────────
@@ -1908,7 +1747,7 @@
         ...config,
       };
       // card_style (generic) with backward-compatible climate_style alias
-      this._config.card_style = this._config.card_style || this._config.climate_style || 'normal';
+      this._config.card_style = normCardStyle(this._config);
       this._climSig = {};
       this._hours = Number(this._config.hours) || 24;
       this._aggregation = this._config.aggregation === 'avg' ? 'avg' : 'raw';
@@ -2045,6 +1884,12 @@
       }
     }
 
+    _isMixer() {
+      const mode = this._mode;
+      const styled = mode === 'climate' || mode === 'climate-compact' || mode === 'media' || mode === 'garbage' || LIGHT_MODES.includes(mode);
+      return styled && normCardStyle(this._config) === 'mixer';
+    }
+
     _applyPalette(overrideAccentHex = null) {
       const isDark = this._config.theme === 'auto'
         ? !window.matchMedia('(prefers-color-scheme: light)').matches
@@ -2069,7 +1914,9 @@
       let surfS = isDark ? c(Math.round(bS * 0.28), 20, 38) : c(Math.round(bS * 0.10), 6, 12);
       let surfL = isDark ? 16 : 95;
 
-      const customBgHex = typeof this._config.bg_color === 'string' ? this._config.bg_color.trim() : '';
+      const mx = this._isMixer() ? MIXER_COLORS[isDark ? 'dark' : 'light'] : null;
+      const userBgHex   = typeof this._config.bg_color === 'string' ? this._config.bg_color.trim() : '';
+      const customBgHex = userBgHex || (mx ? mx.bg : '');
       if (/^#[0-9A-Fa-f]{6}$/i.test(customBgHex)) {
         const customHsl = this._hexToHsl(customBgHex);
         bgH   = customHsl.h;
@@ -2119,6 +1966,23 @@
         }
       }
 
+      if (mx) {
+        s.setProperty('--mx-accent', mx.accent);
+        s.setProperty('--mx-tint',   mx.tint);
+        s.setProperty('--mx-glow',   mx.glow);
+        s.setProperty('--mx-well',   mx.well);
+        s.setProperty('--mx-key',    mx.key);
+        s.setProperty('--mx-edge',   mx.edge);
+        s.setProperty('--mx-off',    mx.off);
+        if (!userBgHex && bgOpacity > 0) {
+          surfaceCss  = alpha >= 1 ? mx.surface : surfaceCss;
+          trackOffCss = mx.well;
+        }
+        if (!userBgHex && hasBorder) {
+          borderCss     = isDark ? 'hsla(0,0%,100%,0.08)' : 'rgba(22,24,29,0.10)';
+          cardBorderCss = borderCss;
+        }
+      }
       s.setProperty('--accent',             act.accent);
       s.setProperty('--accent-soft',        act.accentSoft);
       s.setProperty('--accent-glow',        act.accentGlow);
@@ -2179,8 +2043,7 @@
       const bgOpacity = this._clamp(Number.isFinite(rawOp) ? rawOp : 100, 0, 100);
       const hasBorder = this._config.show_border !== false && bgOpacity > 0;
       const btnSizeCls = mode === 'button' ? ` size-${this._config.button_size || '1x1'}` : '';
-      const styledMode   = mode === 'climate' || mode === 'climate-compact' || mode === 'media' || mode === 'garbage' || LIGHT_MODES.includes(mode);
-      const climStyleCls = (styledMode && this._config.card_style === 'console' ? ' style-console' : '')
+      const climStyleCls = (this._isMixer() ? ' style-mixer' : '')
         + ((mode === 'single' || mode === 'expand') && this._config.slider_orientation === 'vertical' ? ' faders-vertical' : '');
       this._mpStopTimer();
       this._gbStopTimer();
@@ -4511,7 +4374,6 @@
     }
 
     _getMediaHTML() {
-      const segs = (n) => Array.from({ length: n }, () => '<i></i>').join('');
       return `
       <div class="header">
         <div class="header-left">
@@ -4542,17 +4404,12 @@
             <div class="mp-track-album" id="mp-track-album"></div>
           </div>
         </div>
-        <div class="mp-lcd-row">
-          <span id="mp-lcd-state">—</span>
-          <span><span id="mp-lcd-cur">0:00</span><span class="dim"> / </span><span id="mp-lcd-dur">0:00</span></span>
-        </div>
       </div>
 
       <div class="mp-progress" id="mp-progress-row">
         <span class="mp-time" id="mp-time-cur">0:00</span>
         <div class="mp-bar" id="mp-seek">
           <div class="mp-fill" id="mp-seek-fill" style="width:0%"></div>
-          <div class="mp-segs" style="grid-template-columns:repeat(${MP_SEGS_PROGRESS},1fr)">${segs(MP_SEGS_PROGRESS)}</div>
         </div>
         <span class="mp-time end" id="mp-time-dur">0:00</span>
       </div>
@@ -4570,7 +4427,6 @@
         <button type="button" class="mp-vol-step" data-vstep="-1" aria-label="Volume down"><ha-icon icon="mdi:minus"></ha-icon></button>
         <div class="mp-bar" id="mp-vol">
           <div class="mp-fill" id="mp-vol-fill" style="width:50%"></div>
-          <div class="mp-segs" style="grid-template-columns:repeat(${MP_SEGS_VOLUME},1fr)">${segs(MP_SEGS_VOLUME)}</div>
         </div>
         <button type="button" class="mp-vol-step" data-vstep="1" aria-label="Volume up"><ha-icon icon="mdi:plus"></ha-icon></button>
         <span class="mp-vol-pct" id="mp-vol-pct">—</span>
@@ -4596,28 +4452,16 @@
     `;
     }
 
-    _mpSetSegs(bar, pct, hotFrom = null) {
-      const segs = bar?.querySelectorAll('.mp-segs i');
-      if (!segs?.length) return;
-      const lit = Math.round((pct / 100) * segs.length);
-      segs.forEach((el, i) => {
-        el.classList.toggle('on', i < lit);
-        el.classList.toggle('hot', hotFrom != null && i >= hotFrom * segs.length);
-      });
-    }
-
     _mpRenderProgress(stateObj, overridePct = null) {
       const attrs = stateObj?.attributes || {};
       const dur   = Number(attrs.media_duration) || 0;
       const pos   = overridePct != null ? (overridePct / 100) * dur : mpPosition(attrs, stateObj?.state);
       const pct   = dur > 0 ? Math.max(0, Math.min(100, (pos / dur) * 100)) : 0;
-      const bar   = this._q('#mp-seek');
       const fill  = this._q('#mp-seek-fill');
       if (fill) fill.style.width = `${pct.toFixed(2)}%`;
-      this._mpSetSegs(bar, pct);
       const cur = mpFmtTime(pos), total = mpFmtTime(dur);
-      ['#mp-time-cur', '#mp-lcd-cur'].forEach(sel => { const el = this._q(sel); if (el) el.textContent = cur; });
-      ['#mp-time-dur', '#mp-lcd-dur'].forEach(sel => { const el = this._q(sel); if (el) el.textContent = total; });
+      const curEl = this._q('#mp-time-cur'); if (curEl) curEl.textContent = cur;
+      const durEl = this._q('#mp-time-dur'); if (durEl) durEl.textContent = total;
     }
 
     _mpVolumeDisplay(stateObj) {
@@ -4635,7 +4479,6 @@
       const pct  = level == null ? 0 : Math.round(level * 100);
       const fill = this._q('#mp-vol-fill');
       if (fill) fill.style.width = `${pct}%`;
-      this._mpSetSegs(this._q('#mp-vol'), pct, 0.8);
       const lbl = this._q('#mp-vol-pct');
       if (lbl) lbl.textContent = level == null ? '—' : `${pct}%`;
     }
@@ -4730,16 +4573,11 @@
         aEl.textContent  = !isOff && srcLbl ? srcLbl : '';
         alEl.textContent = '';
       }
-      const lcdState = this._q('#mp-lcd-state');
-      if (lcdState) {
-        const sym = isPlaying ? '\u25B6 PLAY' : state === 'paused' ? '\u2759\u2759 PAUSE' : isOff ? 'STANDBY' : 'STOP';
-        lcdState.textContent = sym;
-      }
 
       // Progress
       const hasDur   = Number(attrs.media_duration) > 0 && !isOff;
       const progRow  = this._q('#mp-progress-row');
-      if (progRow) progRow.style.display = hasDur || c.card_style === 'console' ? 'flex' : 'none';
+      if (progRow) progRow.style.display = hasDur ? 'flex' : 'none';
       this._q('#mp-seek')?.classList.toggle('no-seek', !mpSupports(st, MP_FEAT.SEEK));
       if (!this._mpSeekDrag) this._mpRenderProgress(isOff ? null : st);
 
@@ -5001,10 +4839,6 @@
           </div>
         </div>
       </div>
-      <div class="gb-lcd" id="gb-lcd">
-        <div class="gb-lcd-main" id="gb-lcd-main">—</div>
-        <div class="gb-lcd-sub"><span id="gb-lcd-phase">—</span><span id="gb-lcd-clock">--:--</span></div>
-      </div>
       <div class="gb-hero" id="gb-hero"></div>
       <div class="gb-list" id="gb-list"></div>
       <div class="footer" style="${cfg.show_footer === false ? 'display:none' : ''}">
@@ -5035,8 +4869,6 @@
       const now    = new Date();
       const remind = this._gbRemindHour();
       const late   = now.getHours() >= remind;
-      const clockEl = this._q('#gb-lcd-clock');
-      if (clockEl) clockEl.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
       const sig = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}|${late}`;
       if (sig === this._gbSig) return;
@@ -5088,29 +4920,21 @@
         list.style.display = rows ? '' : 'none';
       }
 
-      // Subtitle, LCD and footer
+      // Subtitle and footer
       const names = (arr) => arr.map(it => it.name).join(', ');
-      let sub, lcdMain, lcdPhase;
+      let sub;
       if (tomorrowIt.length) {
         sub      = `${tomPhase === 'urgent' ? 'Esporre adesso' : 'Esporre stasera'}: ${names(tomorrowIt)}`;
-        lcdMain  = `Domani ▸ ${names(tomorrowIt)}`;
-        lcdPhase = tomPhase === 'urgent' ? 'Esporre adesso' : 'Esporre stasera';
       } else if (todayIt.length) {
         sub      = `Ritiro oggi: ${names(todayIt)}`;
-        lcdMain  = `Oggi ▸ ${names(todayIt)}`;
-        lcdPhase = todPhase === 'done' ? 'Ritirato' : 'Ritiro oggi';
       } else if (upcoming.length) {
         const first = upcoming[0];
         sub      = `Prossimo: ${first.name} · ${this._gbDayLabel(first.next, now)}`;
-        lcdMain  = `${this._gbDayLabel(first.next, now)} ▸ ${first.name}`;
-        lcdPhase = 'Prossimo ritiro';
       } else {
-        sub = 'Nessun ritiro programmato'; lcdMain = 'Nessun ritiro'; lcdPhase = '—';
+        sub = 'Nessun ritiro programmato';
       }
       const set = (sel, txt) => { const el = this._q(sel); if (el) el.textContent = txt; };
       set('#gb-sub', sub);
-      set('#gb-lcd-main', lcdMain.toUpperCase());
-      set('#gb-lcd-phase', lcdPhase.toUpperCase());
       set('#gb-foot', `${items.length} tip${items.length === 1 ? 'o' : 'i'} · avviso ore ${remind}:00`);
       this._q('#gb-icon-wrap')?.classList.toggle('has-active', !!(todayIt.length || tomorrowIt.length));
     }
@@ -5536,7 +5360,7 @@
         entities:            [],
         ...config,
       };
-      this._config.card_style = this._config.card_style || this._config.climate_style || 'normal';
+      this._config.card_style = normCardStyle(this._config);
       if (!this._config.slider_orientation) this._config.slider_orientation = 'horizontal';
       if (!this._rendered) this._buildDOM();
       this._syncUI();
@@ -5667,8 +5491,8 @@
                 <button type="button" class="theme-pill clim-style-pill" data-cstyle="normal">
                   <ha-icon icon="mdi:card-outline" style="--mdc-icon-size:16px"></ha-icon><span>Normale</span>
                 </button>
-                <button type="button" class="theme-pill clim-style-pill" data-cstyle="console">
-                  <ha-icon icon="mdi:tune-vertical-variant" style="--mdc-icon-size:16px"></ha-icon><span>Console Vintage</span>
+                <button type="button" class="theme-pill clim-style-pill" data-cstyle="mixer">
+                  <ha-icon icon="mdi:tune-vertical-variant" style="--mdc-icon-size:16px"></ha-icon><span>Mixer</span>
                 </button>
               </div>
             </div>
@@ -6299,7 +6123,7 @@
         });
       }
 
-      // Climate style (normal / console)
+      // Card style (normal / mixer)
       shadow.querySelectorAll('.clim-style-pill').forEach(btn => {
         btn.addEventListener('click', () => this._updateConfig({ card_style: btn.dataset.cstyle }));
       });
@@ -6855,7 +6679,7 @@
       // Sync Climate Controls
       const rowClimStyle = shadow.querySelector('#row-clim-style');
       if (rowClimStyle) rowClimStyle.style.display = (isAnyClimate || isMedia || isLightFamily || mode === 'garbage') ? 'block' : 'none';
-      const curCStyle = (c.card_style || c.climate_style) === 'console' ? 'console' : 'normal';
+      const curCStyle = normCardStyle(c);
       shadow.querySelectorAll('.clim-style-pill').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.cstyle === curCStyle);
       });

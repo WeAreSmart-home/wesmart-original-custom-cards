@@ -26,13 +26,13 @@ Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla 
 
 | `card_type` | Nome | Descrizione |
 |---|---|---|
-| **`light`** *(Default)* | **Light (Unificata)** | Un'unica card per le luci con tre layout (`light_layout`): **Singola** (1 luce con slider Luminosità, Temperatura Colore in Kelvin e Colore RGB), **Lista** (multi-luce con interruttore generale e interruttore per riga) ed **Espandibile** (multi-luce con slider inline per riga). Slider orizzontali o verticali (`slider_orientation`) e stile `normal` oppure `console` (mixer moderno con fader, scala graduata e tasti con LED). I vecchi `card_type: lights` e `lights-expand` restano supportati. |
+| **`light`** *(Default)* | **Light (Unificata)** | Un'unica card per le luci con tre layout (`light_layout`): **Singola** (1 luce con slider Luminosità, Temperatura Colore in Kelvin e Colore RGB), **Lista** (multi-luce con interruttore generale e interruttore per riga) ed **Espandibile** (multi-luce con slider inline per riga). Slider orizzontali o verticali (`slider_orientation`) e stile `normal` oppure `mixer` (fader con scala graduata e meter LED tratteggiato, tasti con LED). I vecchi `card_type: lights` e `lights-expand` restano supportati. |
 | **`button`** | **Button Pad (Mixer)** | Tasto fisico da mixer in rilievo 3D (`1x1`, `2x2` o `full`) con **LED luminoso nell'angolo in alto a destra**, compatibile con luci, scene, switch e script, azioni `tap_action` / `hold_action` e visibilità icona/testo/stato personalizzabile. |
 | **`chart`** | **Chart (Grafico)** | Grafico interattivo per 1 o più entità sovrapposte con **scala Y condivisa reale** (`min / mid / max`), **colore personalizzabile per singola entità** (`Auto` o HEX/swatch da GUI), commutazione tra **Valori Puntuali (`raw`)** e **Media Ponderata (`avg`)**, Drag-to-Zoom, Tooltip hover e selettori `1h / 6h / 24h / 7d`. |
-| **`climate`** | **Climate (Termostato)** | Termostato singolo con temperatura attuale e umidità, regolazione del target con `+ / −` (tocchi rapidi raggruppati in un'unica chiamata), doppio target per la modalità `heat_cool` (*Heat to* / *Cool to*), pillole HVAC, Ventola e Preset. Bagliore arancione in riscaldamento e blu in raffreddamento. Stile selezionabile (`card_style`): `normal` oppure `console` (Console Vintage con display LCD e tasti fisici con LED). |
+| **`climate`** | **Climate (Termostato)** | Termostato singolo con temperatura attuale e umidità, regolazione del target con `+ / −` (tocchi rapidi raggruppati in un'unica chiamata), doppio target per la modalità `heat_cool` (*Heat to* / *Cool to*), pillole HVAC, Ventola e Preset. Bagliore arancione in riscaldamento e blu in raffreddamento. Stile selezionabile (`card_style`): `normal` oppure `mixer` (tasti con LED d'angolo). |
 | **`climate-compact`** | **Climate Compact (Multi-zona)** | Lista compatta di più termostati: per ogni zona stato attuale, temperatura corrente e stepper del target in linea; riepilogo zone attive nell'header e *More Info* al tocco sulla riga. |
-| **`media-player`** | **Media Player** | Copertina con sfondo sfocato, titolo / artista / album, barra di avanzamento trascinabile (seek), Shuffle, Precedente, Play/Pausa, Successivo, Repeat, volume trascinabile con muto, selettore sorgente e tasto di accensione. Ogni controllo compare solo se supportato dal dispositivo. Stile selezionabile: `normal` oppure `console` (Hi-Fi Vintage con display LCD, barre a segmenti LED e tasti fisici). |
-| **`garbage`** | **Garbage** | Calendario della raccolta differenziata: in alto i ritiri di oggi e domani affiancati, sotto i prossimi in ordine di data. Per ogni rifiuto scegli nome, icona, colore, giorni della settimana e frequenza (ogni settimana oppure ogni 2, 3 o 4 settimane). Dall'ora di avviso (`remind_hour`, default 18:00) il ritiro di domani diventa "Esporre adesso". **Non richiede sensori né integrazioni**: il calendario si modifica dall'Editor Visuale e viene salvato nella dashboard. Stile `normal` oppure `console` (display LCD e tasti con LED). |
+| **`media-player`** | **Media Player** | Copertina con sfondo sfocato, titolo / artista / album, barra di avanzamento trascinabile (seek), Shuffle, Precedente, Play/Pausa, Successivo, Repeat, volume trascinabile con muto, selettore sorgente e tasto di accensione. Ogni controllo compare solo se supportato dal dispositivo. Stile selezionabile: `normal` oppure `mixer` (tasti con LED, volume con meter LED tratteggiato e tasti `− / +`). |
+| **`garbage`** | **Garbage** | Calendario della raccolta differenziata: in alto i ritiri di oggi e domani affiancati, sotto i prossimi in ordine di data. Per ogni rifiuto scegli nome, icona, colore, giorni della settimana e frequenza (ogni settimana oppure ogni 2, 3 o 4 settimane). Dall'ora di avviso (`remind_hour`, default 18:00) il ritiro di domani diventa "Esporre adesso". **Non richiede sensori né integrazioni**: il calendario si modifica dall'Editor Visuale e viene salvato nella dashboard. Stile `normal` oppure `mixer` (tasti colorati con LED). |
 | **`history`** | **History (Storico)** | Lista storica multi-entità dove ogni riga ha il proprio mini-grafico dedicato e colore personalizzabile (curva SVG con `Media · min–max` per sensori numerici, barra timeline con `Attivo X%` per entità binarie). |
 
 ---
@@ -41,7 +41,7 @@ Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla 
 
 | Modulo / Famiglia | Stato in `wesmart-card.js` | Caratteristiche nella Nuova Versione GUI |
 |---|---|---|
-| **Light (Singola · Lista · Espandibile)** | Disponibile (`v1.7-exp`, unificata) | Un solo tipo con selettore layout, slider orizzontali o verticali, stile Normale o Console Mixer |
+| **Light (Singola · Lista · Espandibile)** | Disponibile (`v1.7-exp`, unificata) | Un solo tipo con selettore layout, slider orizzontali o verticali, stile Normale o Mixer |
 | **Button Pad (Mixer)** | Disponibile (`v1.4-exp`) | Tasto fisico 3D `1x1` / `2x2` / `full`, LED angolare in alto a destra, `tap_action` & `hold_action`, compatibile con luci, scene, switch e script |
 | **Chart (Grafico)** | Disponibile (`v1.2+`) | Qualsiasi sensore, scala Y condivisa, calcolo Puntuali/Media, colore per entità da GUI, Drag-to-Zoom, Tooltip, `1h/6h/24h/7d` |
 | **History (Storico)** | Disponibile (`v1.2+`) | Mini-grafico linea o barra timeline per riga con colore per entità e statistiche `Media · min–max` / `Attivo %` |
@@ -49,8 +49,8 @@ Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla 
 | **Sensors & Battery** | In arrivo | Soglie alert visuali, display lineare/circolare/icona da GUI |
 | **Doors & Switches** | In arrivo | Sensori porte/finestre e interruttori multi-entità con icone dinamiche |
 | **Buttons Bar & Grid** | In arrivo | Creazione visuale di pulsanti rapidi, scene e chiamate servizio |
-| **Media Player** | Disponibile (`v1.6-exp`) | Copertina, seek trascinabile, trasporto completo, volume, sorgente, stile Normale o Console Hi-Fi |
-| **Garbage** | Disponibile (`v1.8-exp`) | Calendario raccolta senza integrazioni, frequenza ogni N settimane, editor visuale dei giorni, stile Normale o Console |
+| **Media Player** | Disponibile (`v1.6-exp`) | Copertina, seek trascinabile, trasporto completo, volume, sorgente, stile Normale o Mixer |
+| **Garbage** | Disponibile (`v1.8-exp`) | Calendario raccolta senza integrazioni, frequenza ogni N settimane, editor visuale dei giorni, stile Normale o Mixer |
 | **Energy & Weather** | In arrivo | Flussi energetici e meteo configurabili interamente da interfaccia |
 
 ---
@@ -102,13 +102,13 @@ When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector i
 
 | `card_type` | Name | Description |
 |---|---|---|
-| **`light`** *(Default)* | **Light (Unified)** | One card for lights with three layouts (`light_layout`): **Single** (1 light with Brightness, Kelvin Color Temperature and RGB Color sliders), **List** (multi-light with master and per-row switches) and **Expandable** (multi-light with inline per-row sliders). Horizontal or vertical sliders (`slider_orientation`) and `normal` or `console` style (modern mixer with faders, scale ticks and LED keys). Legacy `card_type: lights` and `lights-expand` are still supported. |
+| **`light`** *(Default)* | **Light (Unified)** | One card for lights with three layouts (`light_layout`): **Single** (1 light with Brightness, Kelvin Color Temperature and RGB Color sliders), **List** (multi-light with master and per-row switches) and **Expandable** (multi-light with inline per-row sliders). Horizontal or vertical sliders (`slider_orientation`) and `normal` or `mixer` style (faders with scale ticks and dashed LED meter, LED keys). Legacy `card_type: lights` and `lights-expand` are still supported. |
 | **`button`** | **Button Pad (Mixer)** | Tactile 3D mixer button (`1x1`, `2x2`, or `full`) with a **recessed top-right corner LED**, compatible with lights, scenes, switches, and scripts, configurable `tap_action` / `hold_action`, and toggleable icon/name/state visibility. |
 | **`chart`** | **Chart** | Interactive chart for 1 or multiple overlaid entities featuring a **true shared Y-axis scale** (`min / mid / max`), **per-entity custom colors** (`Auto` or HEX/swatch picker in GUI), **Raw (`raw`) vs Time-Weighted Average (`avg`)** calculation modes, Drag-to-Zoom, hover Tooltip, and `1h / 6h / 24h / 7d` range pills. |
-| **`climate`** | **Climate (Thermostat)** | Single thermostat with current temperature and humidity, `+ / −` target stepper (rapid taps are merged into a single service call), dual setpoints for `heat_cool` mode (*Heat to* / *Cool to*), and HVAC, Fan and Preset pills. Orange glow while heating, blue while cooling. Selectable style (`card_style`): `normal` or `console` (Vintage Console with LCD readout and physical LED keys). |
+| **`climate`** | **Climate (Thermostat)** | Single thermostat with current temperature and humidity, `+ / −` target stepper (rapid taps are merged into a single service call), dual setpoints for `heat_cool` mode (*Heat to* / *Cool to*), and HVAC, Fan and Preset pills. Orange glow while heating, blue while cooling. Selectable style (`card_style`): `normal` or `mixer` (keys with corner LED). |
 | **`climate-compact`** | **Climate Compact (Multi-zone)** | Compact list of multiple thermostats: per-zone status, current temperature and inline target stepper; active-zone summary in the header and *More Info* on row tap. |
-| **`media-player`** | **Media Player** | Blurred artwork background, title / artist / album, draggable seek bar, Shuffle, Previous, Play/Pause, Next, Repeat, draggable volume with mute, source selector and power key. Each control appears only if the device supports it. Selectable style: `normal` or `console` (Vintage Hi-Fi with LCD display, LED segment bars and physical keys). |
-| **`garbage`** | **Garbage** | Waste collection calendar: today's and tomorrow's pickups side by side at the top, upcoming ones below by date. For each waste type you set name, icon, color, weekdays and frequency (every week or every 2, 3 or 4 weeks). From the reminder hour (`remind_hour`, default 18:00) tomorrow's pickup turns into "Put out now". **No sensors or integrations required**: the schedule is edited in the Visual Editor and saved in the dashboard. `normal` or `console` style (LCD display and LED keys). |
+| **`media-player`** | **Media Player** | Blurred artwork background, title / artist / album, draggable seek bar, Shuffle, Previous, Play/Pause, Next, Repeat, draggable volume with mute, source selector and power key. Each control appears only if the device supports it. Selectable style: `normal` or `mixer` (LED keys, volume with dashed LED meter and `− / +` keys). |
+| **`garbage`** | **Garbage** | Waste collection calendar: today's and tomorrow's pickups side by side at the top, upcoming ones below by date. For each waste type you set name, icon, color, weekdays and frequency (every week or every 2, 3 or 4 weeks). From the reminder hour (`remind_hour`, default 18:00) tomorrow's pickup turns into "Put out now". **No sensors or integrations required**: the schedule is edited in the Visual Editor and saved in the dashboard. `normal` or `mixer` style (colored LED keys). |
 | **`history`** | **History** | Multi-entity history list where each row displays its own dedicated mini-graph and custom color (SVG area curve with `Average · min–max` for numeric sensors, timeline bar with `Active X%` for binary entities). |
 
 ---
@@ -117,7 +117,7 @@ When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector i
 
 | Module / Family | Status in `wesmart-card.js` | New GUI Version Highlights |
 |---|---|---|
-| **Light (Single · List · Expandable)** | Available (`v1.7-exp`, unified) | One type with layout selector, horizontal or vertical sliders, Normal or Mixer Console style |
+| **Light (Single · List · Expandable)** | Available (`v1.7-exp`, unified) | One type with layout selector, horizontal or vertical sliders, Normal or Mixer style |
 | **Button Pad (Mixer)** | Available (`v1.4-exp`) | 3D physical mixer button (`1x1` / `2x2` / `full`), top-right corner LED, `tap_action` & `hold_action`, supports lights, scenes, switches, and scripts |
 | **Chart** | Available (`v1.2+`) | Any sensor domain, shared Y-scale, Raw/Average calculation, per-entity color picker, Drag-to-Zoom, Tooltip, `1h/6h/24h/7d` |
 | **History** | Available (`v1.2+`) | Per-row SVG line chart or binary timeline bar with custom entity colors & `Avg · min–max` / `Active %` stats |
@@ -125,8 +125,8 @@ When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector i
 | **Sensors & Battery** | Upcoming | Visual alert thresholds, linear/circular/icon display modes from GUI |
 | **Doors & Switches** | Upcoming | Door/window binary sensors and multi-entity switches with dynamic icons |
 | **Buttons Bar & Grid** | Upcoming | Visual builder for quick action buttons, scenes, and service calls |
-| **Media Player** | Available (`v1.6-exp`) | Artwork, draggable seek, full transport, volume, source, Normal or Hi-Fi Console style |
-| **Garbage** | Available (`v1.8-exp`) | Integration-free collection calendar, every-N-weeks frequency, visual weekday editor, Normal or Console style |
+| **Media Player** | Available (`v1.6-exp`) | Artwork, draggable seek, full transport, volume, source, Normal or Mixer style |
+| **Garbage** | Available (`v1.8-exp`) | Integration-free collection calendar, every-N-weeks frequency, visual weekday editor, Normal or Mixer style |
 | **Energy & Weather** | Upcoming | Energy flow and weather forecast configurable entirely via UI |
 
 ---
