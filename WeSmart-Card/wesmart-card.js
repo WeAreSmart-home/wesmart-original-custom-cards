@@ -18,13 +18,13 @@
  * Card style (card_style: normal | mixer) for light, climate, climate-compact, media-player and garbage.
  * Legacy value 'console' (removed vintage style) is read as 'mixer'.
  * Infinite Color Engine: full palette derived from a single base color (#D97757 default).
- * Version: 1.9.1-exp
+ * Version: 1.9.2-exp
  */
 
 (() => {
   'use strict';
 
-  const CARD_VERSION = '1.9.1-exp';
+  const CARD_VERSION = '1.9.2-exp';
 
   const HOURS_OPTIONS = [1, 6, 24, 168];
   const HOURS_LABELS  = { 1: '1h', 6: '6h', 24: '24h', 168: '7d' };
@@ -1421,10 +1421,13 @@
 
   .card.style-mixer .key-led {
     display: block; position: absolute; top: 6px; right: 6px;
-    width: 7px; height: 7px; border-radius: 50%;
+    width: 12px; height: 3px; border-radius: 1px;
     background: var(--mx-off);
     transition: background 0.15s ease, box-shadow 0.15s ease;
   }
+  .card.style-mixer .state-dot,
+  .card.style-mixer .mp-dot,
+  .card.style-mixer .gb-dot { width: 10px; height: 3px; border-radius: 1px; box-shadow: none !important; }
   .card.style-mixer .lt-key.on,
   .card.style-mixer .clim-power-key.on,
   .card.style-mixer .clim-pill.active,
@@ -1436,14 +1439,14 @@
   .card.style-mixer .clim-power-key.on .key-led,
   .card.style-mixer .clim-pill.active .key-led,
   .card.style-mixer .mp-power.on .key-led,
-  .card.style-mixer .mp-btn.led-on .key-led { background: var(--mx-accent); box-shadow: 0 0 6px var(--mx-accent); }
+  .card.style-mixer .mp-btn.led-on .key-led { background: var(--mx-accent); box-shadow: none; }
 
   /* Light family keys */
   .card.style-mixer .lt-key { width: 52px; height: 44px; flex-shrink: 0; }
   .card.style-mixer .lt-key ha-icon { --mdc-icon-size: 18px; }
   .card.style-mixer .lt-key.row-key { width: 44px; height: 34px; border-radius: 8px; }
   .card.style-mixer .lt-key.row-key ha-icon { --mdc-icon-size: 15px; }
-  .card.style-mixer .lt-key.row-key .key-led { top: 4px; right: 4px; width: 6px; height: 6px; }
+  .card.style-mixer .lt-key.row-key .key-led { top: 4px; right: 4px; width: 10px; height: 3px; }
   .card.style-mixer .light-row { padding-right: 6px; }
 
   /* Values in mono, like a desk readout */
@@ -1575,7 +1578,7 @@
   }
   .card.style-mixer .clim-pill ha-icon { --mdc-icon-size: 16px; margin: 0; }
   .card.style-mixer .clim-pill.active[data-hvac="cool"] { background: var(--cool-soft); border-color: var(--cool); }
-  .card.style-mixer .clim-pill.active[data-hvac="cool"] .key-led { background: var(--cool); box-shadow: 0 0 6px var(--cool); }
+  .card.style-mixer .clim-pill.active[data-hvac="cool"] .key-led { background: var(--cool); box-shadow: none; }
   .card.style-mixer .clim-pill.active[data-hvac="off"] { background: var(--mx-key); border-color: var(--mx-edge); }
   .card.style-mixer .clim-pill.active[data-hvac="off"] .key-led { background: var(--text-muted); box-shadow: none; }
   .card.mode-climate-compact.style-mixer .cc-stepper { background: transparent; border: none; overflow: visible; gap: 6px; }
@@ -1594,7 +1597,7 @@
   .card.mode-media.style-mixer .mp-btn.hidden { display: none; }
   .card.mode-media.style-mixer .mp-play { color: var(--text); }
   .card.mode-media.style-mixer .mp-play.off { color: var(--text-muted); }
-  .card.mode-media.style-mixer .mp-btn.mp-mute.led-on .key-led { background: #E5484D; box-shadow: 0 0 6px #E5484D; }
+  .card.mode-media.style-mixer .mp-btn.mp-mute.led-on .key-led { background: #E5484D; box-shadow: none; }
   .card.mode-media.style-mixer .mp-btn.mp-mute.led-on { border-color: #E5484D; background: rgba(229, 72, 77, 0.14); }
   .card.mode-media.style-mixer .mp-bar { height: 8px; border-radius: 4px; background: var(--mx-well); }
   .card.mode-media.style-mixer .mp-fill { border-radius: 4px; }
@@ -1622,7 +1625,7 @@
   .card.mode-garbage.style-mixer .gb-item.led-soon   { --led: color-mix(in srgb, var(--gb-warn) 60%, transparent); }
   .card.mode-garbage.style-mixer .gb-item.led-today .key-led,
   .card.mode-garbage.style-mixer .gb-item.led-urgent .key-led,
-  .card.mode-garbage.style-mixer .gb-item.led-soon .key-led { background: var(--led); box-shadow: 0 0 6px var(--led); }
+  .card.mode-garbage.style-mixer .gb-item.led-soon .key-led { background: var(--led); box-shadow: none; }
   .card.mode-garbage.style-mixer .gb-item.led-urgent .key-led { animation: gb-pulse 1.6s ease-in-out infinite; }
   .card.mode-garbage.style-mixer .gb-row { padding: 8px 10px; border-radius: 10px; background: var(--mx-well); }
   .card.mode-garbage.style-mixer .gb-list { gap: 6px; }
@@ -1643,13 +1646,8 @@
   .card.style-mixer .mx-knob.dragging { cursor: grabbing; }
   .card.style-mixer .mx-knob:focus-visible { outline: 2px solid var(--mx-accent); outline-offset: 4px; }
   .card.style-mixer .mx-knob svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; }
-  .card.style-mixer .mx-knob-led .k-off { stroke: var(--mx-off); stroke-width: 3; stroke-linecap: round; }
-  .card.style-mixer .mx-knob-led .k-on  { stroke: var(--mx-accent); stroke-width: 3; stroke-linecap: round; }
-  .card.style-mixer .mx-knob-led .k-cap { fill: var(--mx-key); stroke: var(--mx-edge); stroke-width: 1; }
-  .card.style-mixer .mx-knob-led .k-ptr { stroke: var(--mx-accent); stroke-width: 4; stroke-linecap: round; }
-  .card.style-mixer .mx-knob-soft .k-off { stroke: var(--mx-off); stroke-width: 4; }
-  .card.style-mixer .mx-knob-soft .k-on  { stroke: var(--mx-accent); stroke-width: 4; }
-  .card.style-mixer .mx-knob-soft .k-ptr { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
+  .card.style-mixer .mx-knob .k-cap { fill: var(--mx-key); stroke: var(--mx-edge); stroke-width: 1.5; }
+  .card.style-mixer .mx-knob .k-ptr { stroke: var(--mx-accent); stroke-width: 6; stroke-linecap: round; }
   .card.style-mixer .mx-knob.is-off .k-ptr { stroke: var(--text-dim); }
   .card.style-mixer .mx-knob.pending .k-val { opacity: 0.7; }
   .card.style-mixer .mx-knob-read {
@@ -1682,7 +1680,7 @@
   .card.style-mixer #ct-row { align-items: center; }
   .card.style-mixer #ct-row .control-label { align-self: stretch; }
   .card.style-mixer #ct-knob { --k-size: 84px; }
-  .card.style-mixer #ct-knob .k-on { stroke: #F5C890; }
+  .card.style-mixer #ct-knob .k-ptr { stroke: #F5C890; }
   .card.style-mixer #ct-knob .mx-knob-read { display: none; }
   .card.style-mixer.faders-vertical #ct-row { justify-content: flex-start; }
   .card.style-mixer.faders-vertical #ct-knob { margin-top: 64px; }
@@ -1793,8 +1791,7 @@
   .card.mx-strip .mx-knob { --k-size: 76px; }
   .card.mx-strip #bri-knob .mx-knob-read,
   .card.mx-strip #hue-knob .mx-knob-read { display: none; }
-  .card.mx-strip #hue-knob .k-on { stroke: var(--hue-color, var(--mx-accent)); }
-  .card.mx-strip #hue-knob .k-ptr { stroke: var(--hue-color, var(--text)); }
+  .card.mx-strip #hue-knob .k-ptr { stroke: var(--hue-color, var(--mx-accent)); }
 
   /* Knob vs fader per control */
   .card.mx-strip #brightness-slider, .card.mx-strip #ct-slider, .card.mx-strip #hue-track { display: none; }
@@ -1826,35 +1823,19 @@
   }
   `;
 
-  // ─── Mixer knobs (LED ring = "Controller" variant, arc + needle = "Software" variant) ──
+  // ─── Mixer knobs: classic plain knob (cap + pointer line), no LEDs ──────────
   const KNOB_START = 135;   // degrees, 0 = 3 o'clock, clockwise
   const KNOB_SWEEP = 270;
-  const KNOB_LEDS  = 25;
 
   function knobPt(deg, r, c) {
     const a = deg * Math.PI / 180;
     return `${(c + r * Math.cos(a)).toFixed(2)} ${(c + r * Math.sin(a)).toFixed(2)}`;
   }
 
-  function knobArc(f0, f1, r, c) {
-    const a0 = KNOB_START + KNOB_SWEEP * f0, a1 = KNOB_START + KNOB_SWEEP * f1;
-    if (f1 - f0 <= 0.0001) return 'M0 0';
-    return `M${knobPt(a0, r, c)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${knobPt(a1, r, c)}`;
-  }
-
-  function knobPaths(variant, frac, on) {
+  function knobPointer(frac) {
     const f = Math.max(0, Math.min(1, Number(frac) || 0));
     const ang = KNOB_START + KNOB_SWEEP * f;
-    if (variant === 'soft') {
-      return { off: knobArc(0, 1, 22, 28), on: on ? knobArc(0, f, 22, 28) : 'M0 0', ptr: `M${knobPt(ang, 4, 28)}L${knobPt(ang, 18, 28)}` };
-    }
-    let lit = '', unlit = '';
-    for (let i = 0; i < KNOB_LEDS; i++) {
-      const k = i / (KNOB_LEDS - 1), a = KNOB_START + KNOB_SWEEP * k;
-      const seg = `M${knobPt(a, 50, 60)}L${knobPt(a, 56, 60)}`;
-      if (on && f > 0 && k <= f + 0.001) lit += seg; else unlit += seg;
-    }
-    return { off: unlit || 'M0 0', on: lit || 'M0 0', ptr: `M${knobPt(ang, 31, 60)}L${knobPt(ang, 37, 60)}` };
+    return `M${knobPt(ang, 30, 60)}L${knobPt(ang, 46, 60)}`;
   }
 
   // ─── Unified All-in-One Custom Element (WeSmartCard) ─────────────────────────
@@ -2103,13 +2084,11 @@
       }
     }
 
-    _knobHTML(id, variant, label) {
-      const vb = variant === 'soft' ? '0 0 56 56' : '0 0 120 120';
-      const cap = variant === 'soft' ? '' : '<circle class="k-cap" cx="60" cy="60" r="41"></circle>';
+    _knobHTML(id, size, label) {
       return `
-        <div class="mx-knob mx-knob-${variant}" id="${id}" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="100">
-          <svg viewBox="${vb}" aria-hidden="true" focusable="false">
-            <path class="k-off"></path><path class="k-on"></path>${cap}<path class="k-ptr"></path>
+        <div class="mx-knob mx-knob-${size}" id="${id}" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="100">
+          <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+            <circle class="k-cap" cx="60" cy="60" r="54"></circle><path class="k-ptr"></path>
           </svg>
           <div class="mx-knob-read"><span class="k-val">—</span><span class="k-unit"></span></div>
         </div>`;
@@ -2118,11 +2097,7 @@
     // Draws a knob: frac 0..1, on = lit, text/unit = readout, aria = spoken value
     _knobSet(el, frac, { on = true, text = '', unit = '', aria = '' } = {}) {
       if (!el) return;
-      const variant = el.classList.contains('mx-knob-soft') ? 'soft' : 'led';
-      const d = knobPaths(variant, frac, on);
-      el.querySelector('.k-off')?.setAttribute('d', d.off);
-      el.querySelector('.k-on')?.setAttribute('d', d.on);
-      el.querySelector('.k-ptr')?.setAttribute('d', d.ptr);
+      el.querySelector('.k-ptr')?.setAttribute('d', knobPointer(frac));
       el.classList.toggle('is-off', !on);
       const v = el.querySelector('.k-val'), u = el.querySelector('.k-unit');
       if (v) v.textContent = text;
@@ -2440,7 +2415,7 @@
               <div class="slider-fill" id="brightness-fill"></div>
               <div class="slider-thumb" id="brightness-thumb"></div>
             </div>
-            ${this._knobHTML('bri-knob', 'led', 'Brightness')}
+            ${this._knobHTML('bri-knob', 'small', 'Brightness')}
           </div>
 
           <div class="control-row" id="ct-row" style="display:none">
@@ -2452,7 +2427,7 @@
               <div class="slider-fill" id="ct-fill"></div>
               <div class="slider-thumb" id="ct-thumb"></div>
             </div>
-            ${this._knobHTML('ct-knob', 'soft', 'Color temperature')}
+            ${this._knobHTML('ct-knob', 'small', 'Color temperature')}
           </div>
 
           <div class="control-row" id="color-row" style="display:none">
@@ -2464,7 +2439,7 @@
               <div class="slider-fill" style="display:none"></div>
               <div class="slider-thumb" id="hue-thumb" style="left:0%"></div>
             </div>
-            ${this._knobHTML('hue-knob', 'soft', 'Color')}
+            ${this._knobHTML('hue-knob', 'small', 'Color')}
           </div>
         </div>
       </div>
@@ -4368,7 +4343,7 @@
         <div class="clim-targets" id="clim-single">
           <div class="clim-stepper">
             <button type="button" class="clim-btn" data-key="temperature" data-dir="-1" aria-label="Decrease temperature"><ha-icon icon="mdi:minus"></ha-icon></button>
-            ${this._knobHTML('clim-knob', 'led', 'Temperatura target')}
+            ${this._knobHTML('clim-knob', 'big', 'Temperatura target')}
             <div class="clim-target-wrap">
               <div class="clim-target" id="clim-target">—</div>
               <div class="clim-target-label">Target</div>
@@ -4838,7 +4813,7 @@
       <div class="mp-volume" id="mp-volume-row">
         <button type="button" class="mp-btn mp-small mp-mute" id="mp-mute" aria-label="Mute"><span class="key-led"></span><ha-icon icon="mdi:volume-high"></ha-icon></button>
         <button type="button" class="mp-vol-step" data-vstep="-1" aria-label="Volume down"><ha-icon icon="mdi:minus"></ha-icon></button>
-        ${this._knobHTML('mp-vol-knob', 'led', 'Volume')}
+        ${this._knobHTML('mp-vol-knob', 'big', 'Volume')}
         <div class="mp-bar" id="mp-vol">
           <div class="mp-fill" id="mp-vol-fill" style="width:50%"></div>
         </div>
