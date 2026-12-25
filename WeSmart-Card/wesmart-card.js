@@ -16,13 +16,13 @@
  * Card style (card_style: normal | mixer) for light, climate, climate-compact, media-player and garbage.
  * Legacy value 'console' (removed vintage style) is read as 'mixer'.
  * Infinite Color Engine: full palette derived from a single base color (#D97757 default).
- * Version: 1.8.0-exp
+ * Version: 1.9.0-exp
  */
 
 (() => {
   'use strict';
 
-  const CARD_VERSION = '1.8.0-exp';
+  const CARD_VERSION = '1.9.0-exp';
 
   const HOURS_OPTIONS = [1, 6, 24, 168];
   const HOURS_LABELS  = { 1: '1h', 6: '6h', 24: '24h', 168: '7d' };

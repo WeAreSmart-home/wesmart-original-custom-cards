@@ -1,4 +1,4 @@
-# WeSmart Card (`wesmart-card.js` v1.8.0-exp) — All-in-One Modular Suite
+# WeSmart Card (`wesmart-card.js` v1.9.0-exp) — All-in-One Modular Suite
 
 **[Italiano](#italiano)** | **[English](#english)**
 
@@ -20,7 +20,7 @@ Dopo aver consolidato il catalogo delle card standalone (nella cartella `cards/`
 
 ---
 
-### Tipi di Card Integrati (`card_type` — v1.8.0-exp)
+### Tipi di Card Integrati (`card_type` — v1.9.0-exp)
 
 Appena aggiungi **WeSmart Card (All-in-One)** nella tua dashboard, in cima alla finestra di configurazione puoi selezionare tra **8 tipologie**:
 
@@ -96,7 +96,7 @@ After consolidating the standalone card catalog (in `cards/`) and the **Infinite
 
 ---
 
-### Integrated Card Types (`card_type` — v1.8.0-exp)
+### Integrated Card Types (`card_type` — v1.9.0-exp)
 
 When you add **WeSmart Card (All-in-One)** to your dashboard, the top selector in the configuration dialog lets you choose among **8 card types**:
 
