@@ -1,8 +1,8 @@
 # WeSmart Infinite Garbage Card
 
 > [!TIP]
-> **IT:** La Garbage è disponibile anche nella [WeSmart Card All-in-One](../../WeSmart-Card/README.md) (`card_type: garbage`): calendario modificabile dall'Editor Visuale, frequenza ogni N settimane (es. vetro a settimane alterne) e stile Console. Lo YAML di questa card funziona anche lì.
-> **EN:** Garbage is also available in the [WeSmart Card All-in-One](../../WeSmart-Card/README.md) (`card_type: garbage`): schedule editable in the Visual Editor, every-N-weeks frequency (e.g. glass on alternate weeks) and Console style. This card's YAML works there too.
+> **IT:** La Garbage è disponibile anche nella [WeSmart Card All-in-One](../../WeSmart-Card/README.md) (`card_type: garbage`): calendario modificabile dall'Editor Visuale, frequenza ogni N settimane (es. vetro a settimane alterne) e stile Mixer. Lo YAML di questa card funziona anche lì.
+> **EN:** Garbage is also available in the [WeSmart Card All-in-One](../../WeSmart-Card/README.md) (`card_type: garbage`): schedule editable in the Visual Editor, every-N-weeks frequency (e.g. glass on alternate weeks) and Mixer style. This card's YAML works there too.
 
 Card per il calendario della raccolta differenziata porta a porta. Funziona in modo **completamente autonomo senza bisogno di sensori** o integrazioni aggiuntive in Home Assistant (come `waste_collection_schedule`). Si basa semplicemente sulla programmazione settimanale definita nello YAML.
 

@@ -25,14 +25,14 @@ This project was born for the Home Assistant community, merging passion for smar
 ## Il Passo Successivo: `WeSmart-Card` (All-in-One Studio con Configurazione Grafica UI)
 
 > [!TIP]
-> **Nuova Generazione All-in-One ([`WeSmart-Card/wesmart-card.js`](WeSmart-Card/) — `v1.8.0-exp`)**  
+> **Nuova Generazione All-in-One ([`WeSmart-Card/wesmart-card.js`](WeSmart-Card/) — `v1.9.5-exp`)**  
 > **[`WeSmart-Card/`](WeSmart-Card/)** rappresenta il **passo evolutivo successivo** rispetto alle card singole precedenti. L'obiettivo è migliorare e ottimizzare l'esperienza d'uso introducendo una **UI di configurazione grafica dedicata (Visual Editor)** in stile *Bubble Card*, racchiusa in **un unico file `.js`** (`wesmart-card.js`, tag `custom:wesmart-card`).
 >
 > **Obiettivo del Progetto (Roadmap):**  
 > Portare progressivamente **tutte le card del catalogo WeSmart** dentro questa nuova versione All-in-One dotata di configuratore grafico, migliorarle, ottimizzarle e — dove possibile — **aggiungerne di nuove**.
 >
-> - **Moduli già attivi nel configuratore (`v1.8.0-exp`)**: **Light (Singola · Lista · Espandibile, slider orizzontali o verticali)** · **Button Pad (Tasto Mixer con LED)** · **Climate (Termostato)** · **Climate Compact (Multi-zona)** · **Media Player** · **Garbage (Raccolta Rifiuti senza integrazioni, anche a settimane alterne)** · **Chart (Grafico con Scala Condivisa, Valori Puntuali/Media, Colori per Entità, Zoom & Tooltip)** · **History (Storico per riga con Colori Personalizzati)** + **Stile Normale o Console Vintage (tasti con LED, display LCD, fader da mixer)** + **Controllo Stile Sfondo, Opacità (0–100%) e Trasparenza Senza Bordi**
-> - **[Vai alla Guida Completa di `WeSmart-Card/`](WeSmart-Card/README.md)** · **[Documentazione Tecnica](WeSmart-Card/DOCUMENTATION.md)**
+> - **Moduli già attivi nel configuratore (`v1.9.5-exp`)**: **Light (Singola · Lista · Espandibile, slider orizzontali o verticali)** · **Button Pad (Tasto Mixer con LED)** · **Climate (Termostato)** · **Climate Compact (Multi-zona)** · **Media Player** · **Garbage (Raccolta Rifiuti senza integrazioni, anche a settimane alterne)** · **Chart (Grafico con Scala Condivisa, Valori Puntuali/Media, Colori per Entità, Zoom & Tooltip)** · **History (Storico per riga con Colori Personalizzati)** + **Stile Normale o Mixer (tasti con LED a trattino, manopole, fader con meter LED tratteggiato)** + **Controllo Stile Sfondo, Opacità (0–100%) e Trasparenza Senza Bordi**
+> - **[Vai alla Guida Completa di `WeSmart-Card/`](WeSmart-Card/README.md)** · **[Documentazione Tecnica](WeSmart-Card/DOCUMENTATION.md)** · **[Novità (Changelog)](WeSmart-Card/CHANGELOG.md)**
 
 ![WeSmart Card All-in-One Visual Configurator](WeSmart-Card/assets/wesmart-card-configurator.png)
 
@@ -57,14 +57,14 @@ This project was born for the Home Assistant community, merging passion for smar
 ## The Next Step: `WeSmart-Card` (All-in-One Studio with Visual Editor GUI)
 
 > [!TIP]
-> **Next-Generation All-in-One Suite ([`WeSmart-Card/wesmart-card.js`](WeSmart-Card/#english) — `v1.8.0-exp`)**  
+> **Next-Generation All-in-One Suite ([`WeSmart-Card/wesmart-card.js`](WeSmart-Card/#english) — `v1.9.5-exp`)**  
 > **[`WeSmart-Card/`](WeSmart-Card/#english)** is the **next evolutionary step** beyond previous standalone cards. Its purpose is to streamline and optimize the user experience by introducing a **dedicated graphical configuration UI (Visual Editor)** inspired by *Bubble Card*, packaged into **a single `.js` file** (`wesmart-card.js`, tag `custom:wesmart-card`).
 >
 > **Project Goal & Roadmap:**  
 > Progressively bring **all cards from the WeSmart catalog** into this new GUI-configured All-in-One version, refine and improve them, and introduce **brand-new card types**.
 >
-> - **Modules currently active in the configurator (`v1.8.0-exp`)**: **Light (Single · List · Expandable, horizontal or vertical sliders)** · **Button Pad (Mixer Key with LED)** · **Climate (Thermostat)** · **Climate Compact (Multi-zone)** · **Media Player** · **Garbage (Integration-free Waste Collection, alternate weeks supported)** · **Chart (Shared Y-Scale, Raw/Average Calculation, Per-Entity Colors, Zoom & Tooltip)** · **History (Per-row History with Custom Colors)** + **Normal or Vintage Console style (LED keys, LCD displays, mixer faders)** + **Custom Background Color, Opacity (0–100%) & Borderless Transparency**
-> - **[Read the `WeSmart-Card/` Guide (EN/IT)](WeSmart-Card/README.md#english)** · **[Technical Documentation (EN/IT)](WeSmart-Card/DOCUMENTATION.md#english)**
+> - **Modules currently active in the configurator (`v1.9.5-exp`)**: **Light (Single · List · Expandable, horizontal or vertical sliders)** · **Button Pad (Mixer Key with LED)** · **Climate (Thermostat)** · **Climate Compact (Multi-zone)** · **Media Player** · **Garbage (Integration-free Waste Collection, alternate weeks supported)** · **Chart (Shared Y-Scale, Raw/Average Calculation, Per-Entity Colors, Zoom & Tooltip)** · **History (Per-row History with Custom Colors)** + **Normal or Mixer style (dash LED keys, knobs, faders with dashed LED meter)** + **Custom Background Color, Opacity (0–100%) & Borderless Transparency**
+> - **[Read the `WeSmart-Card/` Guide (EN/IT)](WeSmart-Card/README.md#english)** · **[Technical Documentation (EN/IT)](WeSmart-Card/DOCUMENTATION.md#english)** · **[Changelog](WeSmart-Card/CHANGELOG.md#english)**
 
 > [!IMPORTANT]
 > **Unified Catalog (`cards/` — Original + InfiniteColor):**  
